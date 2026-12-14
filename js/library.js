@@ -43,7 +43,8 @@ async function initialize() {
       card.append(node("div","meta",String(product.category || "produk").toUpperCase() + " · " + price(product.price_idr)));
       card.append(node("h2","",product.title));
       card.append(node("p","muted",product.description || "Produk premium M61 Hub."));
-      const content = product.product_deliveries?.[0]?.content;
+      const delivery = product.product_deliveries;
+      const content = Array.isArray(delivery) ? delivery[0]?.content : delivery?.content;
       if (content) {
         const code = node("pre","code",content);
         const copy = node("button","btn","Salin konten");
