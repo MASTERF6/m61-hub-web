@@ -2,10 +2,14 @@
 import { supabase } from "./supabase.js";
 
 // REGISTER
+
 export async function registerUser(email, password) {
   const { data, error } = await supabase.auth.signUp({
     email,
-    password
+    password,
+    options: {
+      emailRedirectTo: "https://masterf6.github.io/m61-hub-web/login.html"
+    }
   });
 
   if (error) throw error;
