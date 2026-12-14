@@ -168,7 +168,8 @@
     @media (max-width: 650px) {
       .nav-wrap { width: min(100% - 28px, 1160px); height: 64px; }
       .nav-links { display: none; }
-      .nav-actions .button-quiet { display: none; }
+      .nav-actions .button-quiet:not(#libraryNav) { display: none; }
+      .nav-actions #libraryNav { min-height: 38px; padding: 0 10px; font-size: 11px; }
       .mobile-menu { display: inline-flex; }
       .hero { width: min(100% - 32px, 1160px); padding: 58px 0 38px; }
       .hero-grid { grid-template-columns: 1fr; }
@@ -206,6 +207,7 @@
         <a class="button button-quiet" id="loginNav" href="./login.html">Login</a>
         <a class="button button-primary" id="registerNav" href="./register.html">Get Started <span aria-hidden="true">↗</span></a>
         <a class="button button-primary" id="dashboardNav" href="./dashboard.html" hidden>My Dashboard <span aria-hidden="true">↗</span></a>
+        <a class="button button-quiet" id="libraryNav" href="./library.html" hidden>My Library</a>
         <a class="button button-quiet mobile-menu" href="./products.html" aria-label="Lihat produk">☰</a>
       </div>
     </div>
@@ -276,36 +278,8 @@
         <button class="chip" type="button" data-category="development">Development</button>
       </div>
 
-      <div class="product-grid" id="productGrid">
-        <article class="product-card" data-name="m61 utility collection" data-type="free" data-category="utility">
-          <div class="product-art teal"><span class="product-badge">FREE</span><span class="product-symbol">⌘</span></div>
-          <div class="product-body">
-            <div class="product-meta"><span>UTILITY</span><span>PRODUCT SLOT 01</span></div>
-            <h3>M61 Utility Collection</h3>
-            <p>Slot katalog untuk script utility gratis. Detail dan file produk akan ditambahkan pada tahap berikutnya.</p>
-            <div class="product-bottom"><span class="price free">FREE</span><span class="small-button">Coming soon</span></div>
-          </div>
-        </article>
-        <article class="product-card" data-name="m61 gaming tools" data-type="premium" data-category="gaming">
-          <div class="product-art"><span class="product-badge premium">PREMIUM</span><span class="product-symbol">✧</span></div>
-          <div class="product-body">
-            <div class="product-meta"><span>GAMING</span><span>PRODUCT SLOT 02</span></div>
-            <h3>M61 Gaming Tools</h3>
-            <p>Slot katalog untuk produk gaming premium. Harga dan mekanisme pembelian belum diaktifkan.</p>
-            <div class="product-bottom"><span class="price">Premium</span><span class="small-button">Coming soon</span></div>
-          </div>
-        </article>
-        <article class="product-card" data-name="m61 developer tools" data-type="free" data-category="development">
-          <div class="product-art blue"><span class="product-badge">FREE</span><span class="product-symbol">{ }</span></div>
-          <div class="product-body">
-            <div class="product-meta"><span>DEVELOPMENT</span><span>PRODUCT SLOT 03</span></div>
-            <h3>M61 Developer Tools</h3>
-            <p>Slot katalog untuk tools pengembangan. Informasi, versi, dan dokumentasi akan menyusul.</p>
-            <div class="product-bottom"><span class="price free">FREE</span><span class="small-button">Coming soon</span></div>
-          </div>
-        </article>
-      </div>
-      <div class="empty-state" id="emptyState">Tidak ada produk yang cocok dengan pencarianmu.</div>
+      <div class="product-grid" id="productGrid" aria-live="polite"></div>
+      <div class="empty-state" id="emptyState" role="status">Memuat produk...</div>
     </section>
 
     <section class="section" id="categories">
@@ -336,31 +310,118 @@
 
   <footer>© 2026 M61 Hub. Built for the community.</footer>
 
-  <script>
+  <script type="module">
+    import { supabase } from "./js/supabase.js";
+
     const searchInput = document.getElementById("productSearch");
     const typeFilter = document.getElementById("typeFilter");
-    const productCards = [...document.querySelectorAll(".product-card")];
+    const productGrid = document.getElementById("productGrid");
     const categoryButtons = [...document.querySelectorAll("[data-category]")];
     const emptyState = document.getElementById("emptyState");
+    let products = [];
     let activeCategory = "all";
 
-    function filterProducts() {
-      const keyword = searchInput.value.trim().toLowerCase();
-      const type = typeFilter.value;
-      let visible = 0;
+    function formatPrice(product) {
+      if (product.access_type === "free") return "FREE";
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+      }).format(Number(product.price_idr) || 0);
+    }
 
-      productCards.forEach((card) => {
-        const matchesSearch = card.dataset.name.includes(keyword) ||
-          card.textContent.toLowerCase().includes(keyword);
-        const matchesType = type === "all" || card.dataset.type === type;
-        const matchesCategory = activeCategory === "all" ||
-          card.dataset.category === activeCategory;
-        const show = matchesSearch && matchesType && matchesCategory;
-        card.hidden = !show;
-        if (show) visible++;
+    function safeCoverUrl(value) {
+      if (!value) return null;
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" ? url.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function createProductCard(product) {
+      const card = document.createElement("article");
+      card.className = "product-card";
+
+      const link = document.createElement("a");
+      link.href = "./product.html?slug=" + encodeURIComponent(product.slug);
+      link.setAttribute("aria-label", "Lihat detail " + product.title);
+      link.style.display = "block";
+
+      const art = document.createElement("div");
+      art.className = "product-art";
+      const coverUrl = safeCoverUrl(product.cover_url);
+      if (coverUrl) {
+        const image = document.createElement("img");
+        image.src = coverUrl;
+        image.alt = product.title;
+        image.loading = "lazy";
+        image.referrerPolicy = "no-referrer";
+        image.style.cssText = "width:100%;height:100%;object-fit:cover;position:absolute;inset:0;";
+        art.append(image);
+      } else {
+        const symbol = document.createElement("span");
+        symbol.className = "product-symbol";
+        symbol.textContent = "M61";
+        art.append(symbol);
+      }
+
+      const badge = document.createElement("span");
+      badge.className = "product-badge" + (product.access_type === "premium" ? " premium" : "");
+      badge.textContent = product.access_type === "free" ? "FREE" : "PREMIUM";
+      art.append(badge);
+
+      const body = document.createElement("div");
+      body.className = "product-body";
+
+      const meta = document.createElement("div");
+      meta.className = "product-meta";
+      const category = document.createElement("span");
+      category.textContent = String(product.category || "OTHER").toUpperCase();
+      const access = document.createElement("span");
+      access.textContent = product.access_type === "free" ? "Free access" : "Premium access";
+      meta.append(category, access);
+
+      const title = document.createElement("h3");
+      title.textContent = product.title || "Untitled product";
+      const description = document.createElement("p");
+      description.textContent = product.short_description || "Belum ada deskripsi singkat.";
+
+      const bottom = document.createElement("div");
+      bottom.className = "product-bottom";
+      const price = document.createElement("span");
+      price.className = "price" + (product.access_type === "free" ? " free" : "");
+      price.textContent = formatPrice(product);
+      const detail = document.createElement("span");
+      detail.className = "small-button";
+      detail.textContent = "Lihat detail →";
+      bottom.append(price, detail);
+
+      body.append(meta, title, description, bottom);
+      link.append(art, body);
+      card.append(link);
+      return card;
+    }
+
+    function filterProducts() {
+      const keyword = searchInput.value.trim().toLocaleLowerCase("id-ID");
+      const type = typeFilter.value;
+      const filtered = products.filter((product) => {
+        const searchable = [
+          product.title, product.short_description, product.description, product.category
+        ].join(" ").toLocaleLowerCase("id-ID");
+        return searchable.includes(keyword)
+          && (type === "all" || product.access_type === type)
+          && (activeCategory === "all" || product.category === activeCategory);
       });
 
-      emptyState.style.display = visible ? "none" : "block";
+      productGrid.replaceChildren(...filtered.map(createProductCard));
+      productGrid.hidden = filtered.length === 0;
+      emptyState.style.display = filtered.length ? "none" : "block";
+      emptyState.textContent = products.length
+        ? "Tidak ada produk yang cocok dengan pencarian atau filter ini."
+        : "Belum ada produk yang dipublikasikan.";
     }
 
     searchInput.addEventListener("input", filterProducts);
@@ -381,6 +442,29 @@
         filterProducts();
       });
     });
+
+    async function loadHomeProducts() {
+      emptyState.style.display = "block";
+      emptyState.textContent = "Memuat produk...";
+      productGrid.hidden = true;
+      try {
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, created_at")
+          .eq("status", "published")
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        products = data || [];
+        filterProducts();
+      } catch (error) {
+        console.error("Home products failed to load:", error);
+        productGrid.hidden = true;
+        emptyState.style.display = "block";
+        emptyState.textContent = "Produk belum bisa dimuat. Coba muat ulang halaman atau periksa koneksi database.";
+      }
+    }
+
+    loadHomeProducts();
   </script>
 
   <script type="module">
@@ -389,6 +473,7 @@
     const loginLink = document.getElementById("loginNav");
     const registerLink = document.getElementById("registerNav");
     const dashboardLink = document.getElementById("dashboardNav");
+    const libraryLink = document.getElementById("libraryNav");
     const guestOnlyLinks = [
       loginLink,
       registerLink,
@@ -403,6 +488,7 @@
         if (link) link.style.display = signedIn ? "none" : "";
       });
       dashboardLink.style.display = signedIn ? "inline-flex" : "none";
+      libraryLink.style.display = signedIn ? "inline-flex" : "none";
     }
 
     const { data } = await supabase.auth.getSession();
