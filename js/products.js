@@ -1,0 +1,144 @@
+import { supabase } from "./supabase.js";
+
+const grid = document.getElementById("productGrid");
+const state = document.getElementById("catalogState");
+const search = document.getElementById("search");
+const typeFilter = document.getElementById("type");
+const categoryFilter = document.getElementById("category");
+const typeChips = [...document.querySelectorAll("[data-type-chip]")];
+
+let products = [];
+let chipType = "all";
+
+function formatPrice(product) {
+  if (product.access_type === "free") return "GRATIS";
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(product.price_idr);
+}
+
+function safeCoverUrl(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function createProductCard(product) {
+  const card = document.createElement("article");
+  card.className = "card";
+
+  const cover = document.createElement("div");
+  cover.className = "cover";
+  const coverUrl = safeCoverUrl(product.cover_url);
+
+  if (coverUrl) {
+    const image = document.createElement("img");
+    image.src = coverUrl;
+    image.alt = "";
+    image.loading = "lazy";
+    image.referrerPolicy = "no-referrer";
+    cover.append(image);
+  } else {
+    const mark = document.createElement("span");
+    mark.className = "cover-mark";
+    mark.textContent = "M61";
+    cover.append(mark);
+  }
+
+  const body = document.createElement("div");
+  body.className = "body";
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const category = document.createElement("span");
+  category.textContent = product.category;
+  const access = document.createElement("span");
+  access.textContent = product.access_type === "free" ? "Free access" : "Premium access";
+  meta.append(category, access);
+
+  const title = document.createElement("h2");
+  title.textContent = product.title;
+
+  const description = document.createElement("p");
+  description.textContent = product.short_description || "Belum ada deskripsi singkat.";
+
+  const bottom = document.createElement("div");
+  bottom.className = "bottom";
+  const price = document.createElement("span");
+  price.className = "price " + (product.access_type === "free" ? "free" : "premium");
+  price.textContent = formatPrice(product);
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tag.textContent = "DETAIL SEGERA HADIR";
+  bottom.append(price, tag);
+
+  body.append(meta, title, description, bottom);
+  card.append(cover, body);
+  return card;
+}
+
+function render() {
+  const keyword = search.value.trim().toLocaleLowerCase("id-ID");
+  const selectedType = typeFilter.value === "all" ? chipType : typeFilter.value;
+  const selectedCategory = categoryFilter.value;
+
+  const filtered = products.filter((product) => {
+    const text = [product.title, product.short_description, product.description, product.category]
+      .join(" ").toLocaleLowerCase("id-ID");
+    return text.includes(keyword)
+      && (selectedType === "all" || product.access_type === selectedType)
+      && (selectedCategory === "all" || product.category === selectedCategory);
+  });
+
+  grid.replaceChildren(...filtered.map(createProductCard));
+  grid.hidden = filtered.length === 0;
+  state.hidden = filtered.length > 0;
+  if (!filtered.length) {
+    state.textContent = products.length
+      ? "Tidak ada produk yang cocok dengan filter ini."
+      : "Belum ada produk yang dipublikasikan. Silakan kembali lagi nanti.";
+  }
+}
+
+async function loadProducts() {
+  try {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, created_at")
+      .eq("status", "published")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    products = data || [];
+    render();
+  } catch (error) {
+    console.error("Catalog load failed:", error);
+    state.hidden = false;
+    state.textContent = "Katalog belum siap. Pastikan database marketplace sudah dipasang melalui Supabase SQL Editor. Jika sudah, periksa kembali kebijakan akses tabel products.";
+    grid.hidden = true;
+  }
+}
+
+search.addEventListener("input", render);
+typeFilter.addEventListener("change", () => {
+  chipType = "all";
+  typeChips.forEach((chip) => chip.classList.toggle("active", chip.dataset.typeChip === "all"));
+  render();
+});
+categoryFilter.addEventListener("change", render);
+typeChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    chipType = chip.dataset.typeChip;
+    typeFilter.value = "all";
+    typeChips.forEach((item) => item.classList.toggle("active", item === chip));
+    render();
+  });
+});
+
+loadProducts();
