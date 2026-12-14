@@ -89,6 +89,19 @@ function updateAccessFields() {
   else if (Number(fields.price.value) <= 0) fields.price.value = "15000";
 }
 
+function formatCategory(value) {
+  const labels = {
+    utility: "Utility",
+    gaming: "Gaming",
+    development: "Development",
+    ugc: "UGC",
+    universal_game: "Universal Game",
+    education: "Education",
+    other: "Lainnya"
+  };
+  return labels[value] || "Lainnya";
+}
+
 function formatPrice(product) {
   if (product.access_type === "free") return "Gratis";
   return new Intl.NumberFormat("id-ID", {
@@ -113,7 +126,7 @@ function renderList() {
     const title = document.createElement("strong");
     title.textContent = product.title;
     const meta = document.createElement("span");
-    meta.textContent = product.status.toUpperCase() + " · " + formatPrice(product);
+    meta.textContent = formatCategory(product.category) + " · " + product.status.toUpperCase() + " · " + formatPrice(product);
     button.append(title, meta);
     button.addEventListener("click", () => selectProduct(product.id));
     list.append(button);
