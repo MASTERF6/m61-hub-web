@@ -75,8 +75,11 @@ function createProductCard(product) {
   price.textContent = formatPrice(product);
   const tag = document.createElement("span");
   tag.className = "tag";
-  tag.textContent = "DETAIL SEGERA HADIR";
-  bottom.append(price, tag);
+  const detail = document.createElement("a");
+  detail.className = "tag";
+  detail.href = "./product.html?slug=" + encodeURIComponent(product.slug);
+  detail.textContent = "LIHAT DETAIL";
+  bottom.append(price, detail);
 
   body.append(meta, title, description, bottom);
   card.append(cover, body);
