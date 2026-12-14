@@ -448,7 +448,7 @@ async function uploadProductCover() {
     const path = selectedId + "/cover." + extension;
     const { data: oldFiles, error: listError } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).list(selectedId, { limit: 20 });
     if (listError) throw listError;
-    const oldPaths = (oldFiles || []).filter(item => /^cover\\.(jpg|png|webp)$/i.test(item.name))
+    const oldPaths = (oldFiles || []).filter(item => /^cover\.(jpg|png|webp)$/i.test(item.name))
       .map(item => selectedId + "/" + item.name);
     if (oldPaths.length) {
       const { error: removeError } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).remove(oldPaths);
