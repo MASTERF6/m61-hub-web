@@ -418,6 +418,13 @@ async function initialize() {
     showMessage("Gagal memuat produk. Pastikan SQL marketplace sudah dijalankan dan akun admin memiliki izin.", "error");
     list.textContent = "Produk gagal dimuat.";
   }
+
+  try {
+    await loadUsers();
+  } catch (usersError) {
+    console.error("Load registered users failed:", usersError);
+    usersMessage.textContent = "Daftar akun gagal dimuat. Jalankan database/user-registry-and-file-access.sql. " + usersError.message;
+  }
 }
 
 fields.title.addEventListener("input", () => {
@@ -439,6 +446,54 @@ document.getElementById("reloadButton").addEventListener("click", async () => {
   }
 });
 
+
+const usersList = document.getElementById("usersList");
+const usersMessage = document.getElementById("usersMessage");
+const userSearch = document.getElementById("userSearch");
+let registeredUsers = [];
+
+function formatUserDate(value) {
+  if (!value) return "Tanggal tidak tersedia";
+  return new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+}
+
+function renderUsers() {
+  const term = userSearch.value.trim().toLowerCase();
+  const filtered = registeredUsers.filter(user =>
+    (user.email || "").toLowerCase().includes(term)
+  );
+  usersList.replaceChildren();
+  if (!filtered.length) {
+    usersMessage.textContent = term ? "Tidak ada akun dengan email tersebut." : "Belum ada akun yang tercatat.";
+    return;
+  }
+  usersMessage.textContent = filtered.length + " dari " + registeredUsers.length + " akun ditampilkan.";
+  for (const user of filtered) {
+    const card = document.createElement("article");
+    card.className = "order-card";
+    const email = document.createElement("strong");
+    email.textContent = user.email || "Email tidak tersedia";
+    const role = document.createElement("div");
+    role.className = "order-meta";
+    role.textContent = "Peran: " + (user.role || "user").toUpperCase();
+    const created = document.createElement("div");
+    created.className = "order-meta";
+    created.textContent = "Terdaftar: " + formatUserDate(user.created_at);
+    card.append(email, role, created);
+    usersList.append(card);
+  }
+}
+
+async function loadUsers() {
+  usersMessage.textContent = "Memuat daftar akun...";
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id,email,role,created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  registeredUsers = data || [];
+  renderUsers();
+}
 
 const ordersList = document.getElementById("ordersList");
 const ordersMessage = document.getElementById("ordersMessage");
@@ -540,6 +595,11 @@ async function reviewOrder(orderId, rpcName, button, durationValue) {
     : "Pesanan ditolak.", "success");
   await loadOrders();
 }
+
+userSearch.addEventListener("input", renderUsers);
+document.getElementById("reloadUsersButton").addEventListener("click", async () => {
+  try { await loadUsers(); } catch (error) { usersMessage.textContent = "Gagal memuat akun: " + error.message; }
+});
 
 orderSearch.addEventListener("input", renderOrders);
 document.getElementById("reloadOrdersButton").addEventListener("click", async () => {
