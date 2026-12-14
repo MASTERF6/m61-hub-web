@@ -74,6 +74,16 @@
       <div id="ordersMessage" class="muted" role="status">Memuat pesanan...</div>
       <div id="ordersList" style="display:grid;gap:10px;margin-top:12px"></div>
     </section>
+
+    <section class="panel" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div><h2 style="margin-bottom:5px">Akun terdaftar</h2><p class="muted">Daftar akun yang dibuat di M61 Hub, termasuk email, peran, dan tanggal pendaftaran.</p></div>
+        <button class="btn" id="reloadUsersButton" type="button">Muat ulang akun</button>
+      </div>
+      <div class="field" style="margin:15px 0"><label for="userSearch">Cari email akun</label><input id="userSearch" type="search" placeholder="nama@email.com"></div>
+      <div id="usersMessage" class="muted" role="status">Memuat akun...</div>
+      <div id="usersList" style="display:grid;gap:10px;margin-top:12px"></div>
+    </section>
   </main>
   <script type="module" src="./js/admin.js"></script>
 </body>
