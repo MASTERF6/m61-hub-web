@@ -85,3 +85,28 @@ export async function getUserProfile(userId) {
 
   return data;
 }
+
+// ==============================
+// SEND PASSWORD RESET EMAIL
+// ==============================
+export async function sendPasswordResetEmail(email) {
+  const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://masterf6.github.io/m61-hub-web/reset-password.html"
+  });
+
+  if (error) throw error;
+  return data;
+}
+
+// ==============================
+// UPDATE PASSWORD AFTER RECOVERY
+// ==============================
+export async function updatePassword(newPassword) {
+  const { data, error } = await supabase.auth.updateUser({
+    password: newPassword
+  });
+
+  if (error) throw error;
+  return data;
+}
+
