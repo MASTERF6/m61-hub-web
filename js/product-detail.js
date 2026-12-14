@@ -5,6 +5,19 @@ const panel = document.getElementById("detailPanel");
 const accessArea = document.getElementById("accessArea");
 const PRODUCT_FILES_BUCKET = "m61-product-files";
 
+function formatCategory(value) {
+  const labels = {
+    utility: "Utility",
+    gaming: "Gaming",
+    development: "Development",
+    ugc: "UGC",
+    universal_game: "Universal Game",
+    education: "Education",
+    other: "Lainnya"
+  };
+  return labels[value] || "Lainnya";
+}
+
 function formatPrice(product) {
   if (product.access_type === "free") return "GRATIS";
   return new Intl.NumberFormat("id-ID", {
@@ -42,7 +55,7 @@ async function loadDetail() {
     }
 
     document.title = product.title + " — M61 Hub";
-    document.getElementById("productCategory").textContent = product.category;
+    document.getElementById("productCategory").textContent = formatCategory(product.category);
     document.getElementById("productAccess").textContent =
       product.access_type === "free" ? "Free product" : "Premium product";
     document.getElementById("productTitle").textContent = product.title;
