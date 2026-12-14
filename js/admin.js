@@ -12,6 +12,13 @@ const productFileInput = document.getElementById("productFile");
 const uploadFileButton = document.getElementById("uploadFileButton");
 const fileUploadStatus = document.getElementById("fileUploadStatus");
 const PRODUCT_FILES_BUCKET = "m61-product-files";
+const PRODUCT_COVERS_BUCKET = "m61-product-covers";
+const coverFileInput = document.getElementById("coverFile");
+const uploadCoverButton = document.getElementById("uploadCoverButton");
+const coverUploadStatus = document.getElementById("coverUploadStatus");
+const coverPreview = document.getElementById("coverPreview");
+const coverPreviewWrap = document.getElementById("coverPreviewWrap");
+let coverObjectUrl = null;
 
 const fields = {
   title: document.getElementById("title"),
@@ -65,6 +72,12 @@ function resetForm() {
   uploadFileButton.disabled = true;
   productFileInput.value = "";
   fileUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload.";
+  coverFileInput.value = "";
+  uploadCoverButton.disabled = true;
+  coverUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload cover.";
+  coverPreviewWrap.classList.add("hidden");
+  if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+  coverObjectUrl = null;
   clearMessage();
 }
 
@@ -145,6 +158,18 @@ async function selectProduct(id) {
   uploadFileButton.disabled = false;
   productFileInput.value = "";
   fileUploadStatus.textContent = "Produk dipilih. Kamu bisa mengunggah satu file .lua atau .zip.";
+  uploadCoverButton.disabled = false;
+  coverFileInput.value = "";
+  coverUploadStatus.textContent = "Pilih foto dari galeri atau folder perangkat, lalu tekan Unggah cover.";
+  if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+  coverObjectUrl = null;
+  if (fields.coverUrl.value) {
+    coverPreview.src = fields.coverUrl.value;
+    coverPreviewWrap.classList.remove("hidden");
+  } else {
+    coverPreview.removeAttribute("src");
+    coverPreviewWrap.classList.add("hidden");
+  }
 
   {
     const { data, error } = await supabase
@@ -380,6 +405,77 @@ async function uploadProductFile() {
   }
 }
 
+
+function handleCoverSelection() {
+  const file = coverFileInput.files?.[0];
+  if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+  coverObjectUrl = null;
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    coverFileInput.value = "";
+    coverUploadStatus.textContent = "Format gambar harus JPG, PNG, atau WebP.";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    coverFileInput.value = "";
+    coverUploadStatus.textContent = "Ukuran gambar maksimal 5 MB.";
+    return;
+  }
+  coverObjectUrl = URL.createObjectURL(file);
+  coverPreview.src = coverObjectUrl;
+  coverPreviewWrap.classList.remove("hidden");
+  coverUploadStatus.textContent = "Preview siap. Tekan Unggah cover untuk menyimpan ke M61 Hub.";
+}
+
+async function uploadProductCover() {
+  if (!selectedId) {
+    coverUploadStatus.textContent = "Simpan atau pilih produk terlebih dahulu.";
+    return;
+  }
+  const file = coverFileInput.files?.[0];
+  if (!file) {
+    coverUploadStatus.textContent = "Pilih foto atau screenshot terlebih dahulu.";
+    return;
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    coverUploadStatus.textContent = "Gunakan JPG, PNG, atau WebP maksimal 5 MB.";
+    return;
+  }
+  uploadCoverButton.disabled = true;
+  coverUploadStatus.textContent = "Mengunggah cover...";
+  try {
+    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = selectedId + "/cover." + extension;
+    const { data: oldFiles, error: listError } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).list(selectedId, { limit: 20 });
+    if (listError) throw listError;
+    const oldPaths = (oldFiles || []).filter(item => /^cover\\.(jpg|png|webp)$/i.test(item.name))
+      .map(item => selectedId + "/" + item.name);
+    if (oldPaths.length) {
+      const { error: removeError } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).remove(oldPaths);
+      if (removeError) throw removeError;
+    }
+    const { error: uploadError } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).upload(path, file, {
+      upsert: true, contentType: file.type, cacheControl: "3600"
+    });
+    if (uploadError) throw uploadError;
+    const { data: publicData } = supabase.storage.from(PRODUCT_COVERS_BUCKET).getPublicUrl(path);
+    const publicUrl = publicData?.publicUrl;
+    if (!publicUrl) throw new Error("URL cover gagal dibuat.");
+    fields.coverUrl.value = publicUrl;
+    const { error: updateError } = await supabase.from("products").update({ cover_url: publicUrl }).eq("id", selectedId);
+    if (updateError) throw updateError;
+    await loadProducts();
+    coverFileInput.value = "";
+    coverUploadStatus.textContent = "Cover berhasil diunggah dan disimpan.";
+    showMessage("Cover produk berhasil diperbarui.", "success");
+  } catch (error) {
+    console.error("Product cover upload failed:", error);
+    coverUploadStatus.textContent = "Upload cover gagal: " + (error.message || "Kesalahan tidak diketahui");
+  } finally {
+    uploadCoverButton.disabled = !selectedId;
+  }
+}
+
 async function initialize() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
@@ -434,6 +530,8 @@ fields.slug.addEventListener("input", () => { slugManuallyEdited = true; });
 fields.accessType.addEventListener("change", updateAccessFields);
 form.addEventListener("submit", saveProduct);
 uploadFileButton.addEventListener("click", uploadProductFile);
+coverFileInput.addEventListener("change", handleCoverSelection);
+uploadCoverButton.addEventListener("click", uploadProductCover);
 deleteButton.addEventListener("click", deleteSelectedProduct);
 document.getElementById("newButton").addEventListener("click", resetForm);
 document.getElementById("resetButton").addEventListener("click", resetForm);
