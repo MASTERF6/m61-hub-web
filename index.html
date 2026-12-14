@@ -149,7 +149,7 @@
     .price.free { color: #75e0ca; }
     .small-button { padding: 8px 11px; border: 1px solid rgba(148,126,255,.25); border-radius: 9px; color: #c5b9ff; background: rgba(139,112,255,.1); font-size: 10px; font-weight: 750; }
     .empty-state { display: none; padding: 35px 15px; color: var(--muted); text-align: center; border: 1px dashed var(--line); border-radius: 14px; }
-    .category-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; }
+    .category-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; }
     .category-card { padding: 19px; border: 1px solid var(--line); border-radius: 15px; background: rgba(19,24,39,.65); transition: .2s; }
     .category-card:hover { border-color: rgba(145,122,255,.4); transform: translateY(-3px); }
     .category-emoji { font-size: 22px; }
@@ -276,6 +276,10 @@
         <button class="chip" type="button" data-category="utility">Utility</button>
         <button class="chip" type="button" data-category="gaming">Gaming</button>
         <button class="chip" type="button" data-category="development">Development</button>
+        <button class="chip" type="button" data-category="ugc">UGC</button>
+        <button class="chip" type="button" data-category="universal_game">Universal Game</button>
+        <button class="chip" type="button" data-category="education">Education</button>
+        <button class="chip" type="button" data-category="other">Lainnya</button>
       </div>
 
       <div class="product-grid" id="productGrid" aria-live="polite"></div>
@@ -294,6 +298,10 @@
         <a class="category-card" href="#products" data-jump-category="utility"><span class="category-emoji">🧰</span><h3>Utility</h3><p>Script dan tools untuk berbagai kebutuhan.</p></a>
         <a class="category-card" href="#products" data-jump-category="gaming"><span class="category-emoji">🎮</span><h3>Gaming</h3><p>Koleksi tools bertema gaming.</p></a>
         <a class="category-card" href="#products" data-jump-category="development"><span class="category-emoji">⌨️</span><h3>Development</h3><p>Tools untuk membantu proses pengembangan.</p></a>
+        <a class="category-card" href="#products" data-jump-category="ugc"><span class="category-emoji">🧩</span><h3>UGC</h3><p>Konten dan item User-Generated Content.</p></a>
+        <a class="category-card" href="#products" data-jump-category="universal_game"><span class="category-emoji">🌐</span><h3>Universal Game</h3><p>Tools lintas game atau pengalaman yang didukung.</p></a>
+        <a class="category-card" href="#products" data-jump-category="education"><span class="category-emoji">📚</span><h3>Education</h3><p>Materi dan tools untuk belajar.</p></a>
+        <a class="category-card" href="#products" data-jump-category="other"><span class="category-emoji">✦</span><h3>Lainnya</h3><p>Koleksi lain di M61 Hub.</p></a>
         <a class="category-card" href="#products" data-jump-category="all"><span class="category-emoji">✦</span><h3>All Products</h3><p>Lihat seluruh koleksi M61 Hub.</p></a>
       </div>
     </section>
