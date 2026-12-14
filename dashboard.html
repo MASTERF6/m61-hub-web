@@ -1,1 +1,143 @@
 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - M61 Hub</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <style>
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    .dashboard-header h1 {
+      font-size: 30px;
+    }
+
+    .logout-button {
+      background: #713044;
+      color: white;
+      border: 1px solid #a34a61;
+      padding: 11px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+
+    .profile-item {
+      background: #111725;
+      border: 1px solid #29334a;
+      padding: 22px;
+      border-radius: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-item p {
+      color: #929db2;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .profile-item h3 {
+      font-size: 16px;
+    }
+
+    .admin-panel {
+      display: none;
+      border: 1px solid #526fd0;
+      background: #17264b;
+      padding: 25px;
+      border-radius: 12px;
+      margin-top: 25px;
+    }
+
+    .admin-panel p {
+      color: #bdcaff;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav>
+    <a href="index.html" class="logo">M61<span>HUB</span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="dashboard.html">Dashboard</a>
+    </div>
+  </nav>
+
+  <main class="dashboard-container">
+
+    <div class="dashboard-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p style="color:#929db2;margin-top:8px;">
+          Welcome to your M61 Hub account.
+        </p>
+      </div>
+
+      <button class="logout-button" id="logoutButton">
+        Logout
+      </button>
+    </div>
+
+    <h2 style="margin-bottom:18px;">Account Information</h2>
+
+    <div class="profile-grid">
+      <div class="profile-item">
+        <p>Email Address</p>
+        <h3 id="userEmail">Loading...</h3>
+      </div>
+
+      <div class="profile-item">
+        <p>Account Role</p>
+        <h3 id="userRole">Loading...</h3>
+      </div>
+
+      <div class="profile-item">
+        <p>User ID</p>
+        <h3 id="userId">Loading...</h3>
+      </div>
+
+      <div class="profile-item">
+        <p>Account Created</p>
+        <h3 id="createdAt">Loading...</h3>
+      </div>
+    </div>
+
+    <section class="admin-panel" id="adminPanel">
+      <h2>🛡️ Administrator Panel</h2>
+      <p>
+        Your account has administrator access.
+        Additional admin features will be added here.
+      </p>
+    </section>
+
+    <section class="dashboard-card">
+      <h2>Welcome to M61 Hub!</h2>
+      <p style="color:#929db2;margin-top:12px;line-height:1.7;">
+        Your account is connected. More features and resources
+        will be available here in future updates.
+      </p>
+    </section>
+
+  </main>
+
+  <script type="module" src="./js/dashboard.js"></script>
+
+</body>
+</html>
+
