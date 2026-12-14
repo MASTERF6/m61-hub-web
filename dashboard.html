@@ -79,24 +79,45 @@
       -webkit-backdrop-filter: blur(16px);
     }
 
-    .dashboard-nav {
+    .dashboard-nav-wrap nav.dashboard-nav {
       width: 100%;
       max-width: 1100px;
       min-height: 46px;
       margin: 0 auto;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 20px;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
     }
 
-    .dashboard-nav .logo {
+    .dashboard-nav-wrap .dashboard-nav a.logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
       color: #f5f7ff;
       font-size: 20px;
       font-weight: 900;
       letter-spacing: -.7px;
       text-decoration: none;
       white-space: nowrap;
+    }
+
+    .dashboard-nav .logo-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #829aff66;
+      border-radius: 11px;
+      color: #fff;
+      background: linear-gradient(145deg, #607cff, #7956d8);
+      box-shadow: 0 5px 18px #536ff033;
+      font-size: 12px;
+      letter-spacing: -.5px;
     }
 
     .dashboard-nav .logo span { color: #829aff; }
@@ -138,8 +159,8 @@
 
     @media (max-width: 520px) {
       .dashboard-nav-wrap { padding: 11px 14px; }
-      .dashboard-nav { gap: 10px; flex-wrap: wrap; }
-      .dashboard-nav .logo { font-size: 18px; }
+      .dashboard-nav-wrap nav.dashboard-nav { gap: 10px; flex-wrap: wrap; }
+      .dashboard-nav-wrap .dashboard-nav a.logo { font-size: 18px; }
       .dashboard-nav-links { width: 100%; justify-content: space-between; }
       .dashboard-nav-links a { flex: 1; padding: 0 9px; font-size: 12px; }
     }
@@ -151,7 +172,7 @@
 
   <header class="dashboard-nav-wrap">
     <nav class="dashboard-nav" aria-label="Navigasi utama">
-      <a href="index.html" class="logo">M61<span>HUB</span></a>
+      <a href="index.html" class="logo"><span class="logo-mark">M61</span><span>HUB</span></a>
       <div class="dashboard-nav-links">
         <a href="index.html">Home</a>
         <a href="dashboard.html" class="active" aria-current="page">Dashboard</a>
