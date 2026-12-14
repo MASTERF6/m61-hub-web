@@ -58,3 +58,19 @@ export async function getUserProfile(userId) {
   return data;
 }
 
+
+export async function resendConfirmationEmail(email) {
+  const { data, error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo:
+        "https://masterf6.github.io/m61-hub-web/login.html"
+    }
+  });
+
+  if (error) throw error;
+
+  return data;
+}
+
