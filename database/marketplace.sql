@@ -9,7 +9,7 @@ create table if not exists public.products (
   short_description text not null default '',
   description text not null default '',
   category text not null default 'other'
-    check (category in ('utility', 'gaming', 'development', 'education', 'other')),
+    check (category in ('utility', 'gaming', 'development', 'ugc', 'universal_game', 'education', 'other')),
   access_type text not null default 'free'
     check (access_type in ('free', 'premium')),
   price_idr integer not null default 0
