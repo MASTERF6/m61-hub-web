@@ -60,7 +60,7 @@ async function initialize() {
           "Email akun: " + (user.email || "Tidak tersedia"),
           "Status: akses telah berakhir pada " + expiresAt.toLocaleString("id-ID"),
           "Mohon info cara memperpanjang akses. Terima kasih."
-        ].join("\\n");
+        ].join("\n");
         const contact = node("a","btn","Perpanjang Akses via WhatsApp");
         contact.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
         contact.target = "_blank";
