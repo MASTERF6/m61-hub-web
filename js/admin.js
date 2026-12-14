@@ -7,6 +7,10 @@ const saveButton = document.getElementById("saveButton");
 const accessType = document.getElementById("accessType");
 const deliveryField = document.getElementById("deliveryField");
 const deliveryInput = document.getElementById("delivery");
+const productFileInput = document.getElementById("productFile");
+const uploadFileButton = document.getElementById("uploadFileButton");
+const fileUploadStatus = document.getElementById("fileUploadStatus");
+const PRODUCT_FILES_BUCKET = "m61-product-files";
 
 const fields = {
   title: document.getElementById("title"),
@@ -55,6 +59,9 @@ function resetForm() {
   saveButton.textContent = "Simpan produk";
   updateAccessFields();
   renderList();
+  uploadFileButton.disabled = true;
+  productFileInput.value = "";
+  fileUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload.";
   clearMessage();
 }
 
@@ -130,6 +137,9 @@ async function selectProduct(id) {
   saveButton.textContent = "Simpan perubahan";
   updateAccessFields();
   renderList();
+  uploadFileButton.disabled = false;
+  productFileInput.value = "";
+  fileUploadStatus.textContent = "Produk dipilih. Kamu bisa mengunggah satu file .lua atau .zip.";
 
   {
     const { data, error } = await supabase
@@ -236,6 +246,64 @@ async function saveProduct(event) {
   }
 }
 
+
+async function uploadProductFile() {
+  if (!selectedId) {
+    fileUploadStatus.textContent = "Simpan atau pilih produk terlebih dahulu.";
+    return;
+  }
+  const file = productFileInput.files?.[0];
+  if (!file) {
+    fileUploadStatus.textContent = "Pilih file .lua atau .zip terlebih dahulu.";
+    return;
+  }
+  const extension = file.name.toLowerCase().split(".").pop();
+  if (!["lua", "zip"].includes(extension)) {
+    fileUploadStatus.textContent = "Format file harus .lua atau .zip.";
+    return;
+  }
+  if (file.size > 25 * 1024 * 1024) {
+    fileUploadStatus.textContent = "Ukuran maksimal file adalah 25 MB.";
+    return;
+  }
+
+  uploadFileButton.disabled = true;
+  fileUploadStatus.textContent = "Mengunggah file privat...";
+  try {
+    const folder = selectedId;
+    const { data: existing, error: listError } = await supabase.storage
+      .from(PRODUCT_FILES_BUCKET)
+      .list(folder, { limit: 100 });
+    if (listError) throw listError;
+    if (existing?.length) {
+      const oldPaths = existing.filter(item => item.name && !item.name.startsWith("."))
+        .map(item => folder + "/" + item.name);
+      if (oldPaths.length) {
+        const { error: removeError } = await supabase.storage
+          .from(PRODUCT_FILES_BUCKET).remove(oldPaths);
+        if (removeError) throw removeError;
+      }
+    }
+
+    const path = folder + "/package." + extension;
+    const { error: uploadError } = await supabase.storage
+      .from(PRODUCT_FILES_BUCKET)
+      .upload(path, file, {
+        upsert: true,
+        contentType: extension === "lua" ? "text/plain" : "application/zip",
+        cacheControl: "0"
+      });
+    if (uploadError) throw uploadError;
+    productFileInput.value = "";
+    fileUploadStatus.textContent = "Berhasil diunggah: " + file.name + ". File hanya tersedia untuk akun yang berhak.";
+  } catch (error) {
+    console.error("Product file upload failed:", error);
+    fileUploadStatus.textContent = "Upload gagal: " + (error.message || "Kesalahan tidak diketahui");
+  } finally {
+    uploadFileButton.disabled = !selectedId;
+  }
+}
+
 async function initialize() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
@@ -282,6 +350,7 @@ fields.title.addEventListener("input", () => {
 fields.slug.addEventListener("input", () => { slugManuallyEdited = true; });
 fields.accessType.addEventListener("change", updateAccessFields);
 form.addEventListener("submit", saveProduct);
+uploadFileButton.addEventListener("click", uploadProductFile);
 document.getElementById("newButton").addEventListener("click", resetForm);
 document.getElementById("resetButton").addEventListener("click", resetForm);
 document.getElementById("reloadButton").addEventListener("click", async () => {
