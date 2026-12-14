@@ -66,19 +66,99 @@
       color: #bdcaff;
       margin-top: 10px;
     }
+
+    /* Dashboard navigation */
+    .dashboard-nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 14px 22px;
+      background: rgba(8, 11, 20, .88);
+      border-bottom: 1px solid rgba(120, 148, 255, .14);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .dashboard-nav {
+      width: 100%;
+      max-width: 1100px;
+      min-height: 46px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .dashboard-nav .logo {
+      color: #f5f7ff;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -.7px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .dashboard-nav .logo span { color: #829aff; }
+
+    .dashboard-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px;
+      border: 1px solid #27324a;
+      border-radius: 13px;
+      background: #101624;
+    }
+
+    .dashboard-nav-links a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 0 15px;
+      border-radius: 9px;
+      color: #aab5cc;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background .2s ease, color .2s ease, transform .2s ease;
+    }
+
+    .dashboard-nav-links a:hover {
+      color: #fff;
+      background: #1b2740;
+    }
+
+    .dashboard-nav-links a.active {
+      color: #fff;
+      background: linear-gradient(135deg, #536ff0, #7659df);
+      box-shadow: 0 5px 18px #536ff033;
+    }
+
+    @media (max-width: 520px) {
+      .dashboard-nav-wrap { padding: 11px 14px; }
+      .dashboard-nav { gap: 10px; flex-wrap: wrap; }
+      .dashboard-nav .logo { font-size: 18px; }
+      .dashboard-nav-links { width: 100%; justify-content: space-between; }
+      .dashboard-nav-links a { flex: 1; padding: 0 9px; font-size: 12px; }
+    }
+
   </style>
 </head>
 
 <body>
 
-  <nav>
-    <a href="index.html" class="logo">M61<span>HUB</span></a>
-    <div class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="dashboard.html">Dashboard</a>
-      <a href="library.html">My Library</a>
-    </div>
-  </nav>
+  <header class="dashboard-nav-wrap">
+    <nav class="dashboard-nav" aria-label="Navigasi utama">
+      <a href="index.html" class="logo">M61<span>HUB</span></a>
+      <div class="dashboard-nav-links">
+        <a href="index.html">Home</a>
+        <a href="dashboard.html" class="active" aria-current="page">Dashboard</a>
+        <a href="library.html">My Library</a>
+      </div>
+    </nav>
+  </header>
 
   <main class="dashboard-container">
 
