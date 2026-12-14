@@ -52,6 +52,13 @@
             <div class="field"><label for="status">Status publikasi</label><select id="status"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
             <div class="field"><label for="coverUrl">URL gambar cover (opsional)</label><input id="coverUrl" type="url" placeholder="https://..."></div>
             <div class="field full" id="deliveryField"><label for="delivery">Konten produk / script</label><textarea class="code" id="delivery" spellcheck="false" placeholder="Tempel konten atau kode untuk produk gratis di sini..."></textarea><p class="hint">Konten produk gratis dapat dibaca publik. Konten premium hanya dapat dibaca pembeli yang aksesnya sudah disetujui admin.</p></div>
+          <div class="field full" id="fileUploadField">
+            <label for="productFile">File produk (.lua atau .zip)</label>
+            <input id="productFile" type="file" accept=".lua,.zip,text/plain,application/zip,application/octet-stream">
+            <p class="hint">Pilih produk yang sudah disimpan, lalu unggah file. File disimpan di bucket privat dan hanya bisa diunduh admin atau pembeli yang sudah mendapat akses.</p>
+            <button class="btn" id="uploadFileButton" type="button" disabled>Unggah file produk</button>
+            <p class="hint" id="fileUploadStatus">Simpan produk terlebih dahulu untuk mengaktifkan upload.</p>
+          </div>
           </div>
           <div class="actions"><button class="btn primary" id="saveButton" type="submit">Simpan produk</button><button class="btn" id="resetButton" type="button">Reset form</button></div>
         </form>
