@@ -10,6 +10,19 @@ const typeChips = [...document.querySelectorAll("[data-type-chip]")];
 let products = [];
 let chipType = "all";
 
+function formatCategory(value) {
+  const labels = {
+    utility: "Utility",
+    gaming: "Gaming",
+    development: "Development",
+    ugc: "UGC",
+    universal_game: "Universal Game",
+    education: "Education",
+    other: "Lainnya"
+  };
+  return labels[value] || value || "Lainnya";
+}
+
 function formatPrice(product) {
   if (product.access_type === "free") return "GRATIS";
   return new Intl.NumberFormat("id-ID", {
@@ -57,7 +70,7 @@ function createProductCard(product) {
   const meta = document.createElement("div");
   meta.className = "meta";
   const category = document.createElement("span");
-  category.textContent = product.category;
+  category.textContent = formatCategory(product.category);
   const access = document.createElement("span");
   access.textContent = product.access_type === "free" ? "Free access" : "Premium access";
   meta.append(category, access);
