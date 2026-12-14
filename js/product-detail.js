@@ -147,7 +147,7 @@ async function loadFreeDelivery(productId) {
   if (error) {
     const notice = document.createElement("div");
     notice.className = "notice";
-    notice.textContent = "Akses konten gratis belum siap. Jalankan file database/product-delivery.sql di Supabase SQL Editor terlebih dahulu.";
+    notice.textContent = "Konten produk belum siap. Pastikan tabel product_deliveries sudah dibuat di Supabase.";
     accessArea.append(notice);
     return;
   }
@@ -155,7 +155,7 @@ async function loadFreeDelivery(productId) {
   if (!data?.content) {
     const notice = document.createElement("div");
     notice.className = "notice";
-    notice.textContent = "Produk ini gratis, tetapi kontennya belum diunggah oleh admin.";
+    notice.textContent = "Konten produk belum diunggah oleh admin.";
     accessArea.append(notice);
     return;
   }
