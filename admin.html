@@ -71,6 +71,28 @@
       .actions .btn.primary{grid-column:auto}
     }
 
+
+    /* Adaptive admin workspace: desktop sidebar, mobile quick-nav */
+    @media(min-width:761px){
+      .wrap{display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:22px;align-items:start}
+      .wrap>.heading{grid-column:1/-1}
+      .wrap>.admin-shortcuts{grid-column:1;grid-row:2 / span 6;position:sticky;top:18px;align-self:start;display:flex;flex-direction:column;overflow:visible;gap:7px;padding:12px;margin:0;border:1px solid var(--line);border-radius:14px;background:rgba(17,21,34,.92)}
+      .admin-shortcuts a{display:flex;align-items:center;min-height:43px;border-radius:9px;padding:11px 12px}
+      .admin-shortcuts a:hover{border-color:#9274ff;background:#9274ff18}
+      .wrap>#pageMessage,.wrap>.layout,.wrap>#ordersSection,.wrap>#usersSection,.wrap>#issuesSection,.wrap>#reviewsSection{grid-column:2;min-width:0}
+      .wrap>#pageMessage{grid-row:2}
+      .wrap>.layout{grid-row:3}
+      .wrap>#ordersSection,.wrap>#usersSection,.wrap>#issuesSection,.wrap>#reviewsSection{margin-top:18px!important}
+      .layout{grid-template-columns:minmax(190px,.72fr) minmax(0,1.55fr);gap:14px}
+      .panel{padding:18px}
+    }
+    @media(max-width:760px){
+      .wrap{display:block}
+      .admin-shortcuts{position:sticky;top:0;z-index:30;display:flex;flex-direction:row;overflow-x:auto;white-space:nowrap}
+      .admin-shortcuts a{display:block}
+      .wrap>#pageMessage,.wrap>.layout,.wrap>#ordersSection,.wrap>#usersSection,.wrap>#issuesSection,.wrap>#reviewsSection{grid-column:auto;grid-row:auto}
+    }
+
   </style>
 </head>
 <body>
