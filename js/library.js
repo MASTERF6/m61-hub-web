@@ -29,7 +29,7 @@ async function initialize() {
 
   const { data: entitlements, error } = await supabase
     .from("product_entitlements")
-    .select("id,granted_at,products(id,slug,title,description,category,price_idr,download_link_minutes,product_deliveries(content))")
+    .select("id,granted_at,expires_at,products(id,slug,title,description,category,price_idr,product_deliveries(content))")
     .order("granted_at", {ascending:false});
 
   if (error) {
@@ -44,6 +44,16 @@ async function initialize() {
       card.append(node("div","meta",String(product.category || "produk").toUpperCase() + " · " + price(product.price_idr)));
       card.append(node("h2","",product.title));
       card.append(node("p","muted",product.description || "Produk premium M61 Hub."));
+      const expiresAt = row.expires_at ? new Date(row.expires_at) : null;
+      const isExpired = expiresAt && expiresAt.getTime() <= Date.now();
+      card.append(node("p", isExpired ? "status" : "meta", isExpired
+        ? "Akses berakhir: " + expiresAt.toLocaleString("id-ID")
+        : expiresAt ? "Akses sampai: " + expiresAt.toLocaleString("id-ID") : "Akses tanpa batas waktu"));
+      if (isExpired) {
+        card.append(node("p","muted","Masa akses produk ini sudah berakhir. Hubungi admin untuk memperpanjang akses."));
+        items.append(card);
+        continue;
+      }
       const delivery = product.product_deliveries;
       const content = Array.isArray(delivery) ? delivery[0]?.content : delivery?.content;
       const { data: files, error: filesError } = await supabase.storage
@@ -53,7 +63,7 @@ async function initialize() {
         const packageFile = files.find(file => /^package\\.(lua|zip)$/i.test(file.name));
         if (packageFile) {
           const path = product.id + "/" + packageFile.name;
-          const expiryMinutes = Math.min(10080, Math.max(1, Number(product.download_link_minutes) || 10));
+          const expiryMinutes = 10;
           const { data: signed, error: signedError } = await supabase.storage
             .from(PRODUCT_FILES_BUCKET)
             .createSignedUrl(path, expiryMinutes * 60);
