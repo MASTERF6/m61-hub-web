@@ -72,12 +72,13 @@ async function loadPremiumAccess(product) {
   if (user) {
     const { data: entitlement, error } = await supabase
       .from("product_entitlements")
-      .select("id")
+      .select("id,expires_at")
       .eq("product_id", product.id)
       .eq("user_id", user.id)
       .maybeSingle();
     if (error) throw error;
-    if (entitlement) {
+    const entitlementActive = entitlement && (!entitlement.expires_at || new Date(entitlement.expires_at).getTime() > Date.now());
+    if (entitlementActive) {
       const notice = document.createElement("div");
       notice.className = "notice";
       notice.textContent = "Akses premium aktif untuk akun " + user.email + ". Konten produk tersedia di bawah ini.";
