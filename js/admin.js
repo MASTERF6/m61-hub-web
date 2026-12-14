@@ -449,6 +449,144 @@ document.getElementById("reloadButton").addEventListener("click", async () => {
 
 const usersList = document.getElementById("usersList");
 const usersMessage = document.getElementById("usersMessage");
+
+const issuesList = document.getElementById("issuesList");
+const issuesMessage = document.getElementById("issuesMessage");
+const reviewsAdminList = document.getElementById("reviewsAdminList");
+const reviewsAdminMessage = document.getElementById("reviewsAdminMessage");
+let issueReports = [];
+let adminReviews = [];
+
+function adminDate(value) {
+  return value ? new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "—";
+}
+
+async function loadIssueReports() {
+  issuesMessage.textContent = "Memuat laporan...";
+  const { data, error } = await supabase
+    .from("issue_reports")
+    .select("id,user_email,category,title,description,status,admin_reply,created_at,products(title)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  issueReports = data || [];
+  renderIssueReports();
+}
+
+function renderIssueReports() {
+  issuesList.replaceChildren();
+  issuesMessage.textContent = issueReports.length + " laporan ditemukan.";
+  if (!issueReports.length) {
+    issuesMessage.textContent = "Belum ada laporan bug atau error.";
+    return;
+  }
+  for (const report of issueReports) {
+    const card = document.createElement("article");
+    card.className = "order-card";
+    const title = document.createElement("strong");
+    title.textContent = report.title;
+    const meta = document.createElement("div");
+    meta.className = "order-meta";
+    meta.textContent = (report.products?.title || "Produk dihapus") + " · " + report.category + " · " + report.user_email + " · " + adminDate(report.created_at);
+    const description = document.createElement("p");
+    description.className = "muted";
+    description.textContent = report.description;
+    const status = document.createElement("select");
+    status.className = "btn";
+    for (const value of ["open","in_progress","resolved"]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value === "open" ? "Belum ditangani" : value === "in_progress" ? "Sedang diperiksa" : "Selesai";
+      status.append(option);
+    }
+    status.value = report.status;
+    const reply = document.createElement("textarea");
+    reply.className = "feedback-admin-reply";
+    reply.value = report.admin_reply || "";
+    reply.placeholder = "Balasan untuk pengguna...";
+    reply.maxLength = 2000;
+    reply.style.cssText = "width:100%;min-height:75px;padding:10px;border:1px solid #303b53;border-radius:8px;background:#090e19;color:#f4f6ff";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn primary";
+    save.textContent = "Simpan balasan / status";
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      const { error } = await supabase.from("issue_reports").update({
+        status: status.value,
+        admin_reply: reply.value.trim() || null,
+        replied_at: reply.value.trim() ? new Date().toISOString() : null
+      }).eq("id", report.id);
+      if (error) {
+        showMessage("Gagal memperbarui laporan: " + error.message, "error");
+        save.disabled = false;
+        return;
+      }
+      showMessage("Laporan berhasil diperbarui.", "success");
+      await loadIssueReports();
+    });
+    card.append(title,meta,description,status,reply,save);
+    issuesList.append(card);
+  }
+}
+
+async function loadAdminReviews() {
+  reviewsAdminMessage.textContent = "Memuat review...";
+  const { data, error } = await supabase
+    .from("product_reviews")
+    .select("id,user_id,rating,comment,admin_reply,created_at,products(title)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  adminReviews = data || [];
+  renderAdminReviews();
+}
+
+function renderAdminReviews() {
+  reviewsAdminList.replaceChildren();
+  reviewsAdminMessage.textContent = adminReviews.length + " review ditemukan.";
+  if (!adminReviews.length) {
+    reviewsAdminMessage.textContent = "Belum ada review pembeli.";
+    return;
+  }
+  for (const review of adminReviews) {
+    const card = document.createElement("article");
+    card.className = "order-card";
+    const title = document.createElement("strong");
+    title.textContent = review.products?.title || "Produk dihapus";
+    const stars = document.createElement("div");
+    stars.style.cssText = "color:#ffc85a;font-size:18px";
+    stars.textContent = "★".repeat(review.rating) + "☆".repeat(5-review.rating);
+    const comment = document.createElement("p");
+    comment.className = "muted";
+    comment.textContent = review.comment || "Tanpa komentar.";
+    const reply = document.createElement("textarea");
+    reply.value = review.admin_reply || "";
+    reply.maxLength = 2000;
+    reply.placeholder = "Balasan admin yang akan terlihat publik...";
+    reply.style.cssText = "width:100%;min-height:75px;padding:10px;border:1px solid #303b53;border-radius:8px;background:#090e19;color:#f4f6ff";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn primary";
+    save.textContent = "Simpan balasan";
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      const value = reply.value.trim();
+      const { error } = await supabase.from("product_reviews").update({
+        admin_reply: value || null,
+        replied_at: value ? new Date().toISOString() : null
+      }).eq("id", review.id);
+      if (error) {
+        showMessage("Gagal menyimpan balasan review: " + error.message, "error");
+        save.disabled = false;
+        return;
+      }
+      showMessage("Balasan review berhasil disimpan.", "success");
+      await loadAdminReviews();
+    });
+    card.append(title,stars,comment,reply,save);
+    reviewsAdminList.append(card);
+  }
+}
+
 const userSearch = document.getElementById("userSearch");
 let registeredUsers = [];
 
@@ -601,6 +739,14 @@ document.getElementById("reloadUsersButton").addEventListener("click", async () 
   try { await loadUsers(); } catch (error) { usersMessage.textContent = "Gagal memuat akun: " + error.message; }
 });
 
+
+document.getElementById("reloadIssuesButton").addEventListener("click", async () => {
+  try { await loadIssueReports(); } catch (error) { issuesMessage.textContent = "Gagal memuat laporan: " + error.message; }
+});
+document.getElementById("reloadReviewsButton").addEventListener("click", async () => {
+  try { await loadAdminReviews(); } catch (error) { reviewsAdminMessage.textContent = "Gagal memuat review: " + error.message; }
+});
+
 orderSearch.addEventListener("input", renderOrders);
 document.getElementById("reloadOrdersButton").addEventListener("click", async () => {
   try { await loadOrders(); } catch (error) { ordersMessage.textContent = "Gagal memuat pesanan: " + error.message; }
@@ -610,6 +756,8 @@ updateAccessFields();
 initialize().then(async () => {
   if (ordersList && !document.querySelector(".dashboard-container")) {
     try { await loadOrders(); } catch (error) { ordersMessage.textContent = "Gagal memuat pesanan: " + error.message; }
+    try { await loadIssueReports(); } catch (error) { issuesMessage.textContent = "Gagal memuat laporan: " + error.message; }
+    try { await loadAdminReviews(); } catch (error) { reviewsAdminMessage.textContent = "Gagal memuat review: " + error.message; }
   }
 });
 
