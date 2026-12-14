@@ -60,7 +60,7 @@ function resetForm() {
 
 function updateAccessFields() {
   const isFree = fields.accessType.value === "free";
-  deliveryField.classList.toggle("hidden", !isFree);
+  deliveryField.classList.remove("hidden");
   fields.price.disabled = isFree;
   if (isFree) fields.price.value = "0";
   else if (Number(fields.price.value) <= 0) fields.price.value = "15000";
@@ -131,7 +131,7 @@ async function selectProduct(id) {
   updateAccessFields();
   renderList();
 
-  if (product.access_type === "free") {
+  {
     const { data, error } = await supabase
       .from("product_deliveries")
       .select("content")
@@ -162,8 +162,8 @@ function validateForm() {
       return "URL cover tidak valid.";
     }
   }
-  if (fields.accessType.value === "free" && fields.status.value === "published" && !deliveryInput.value.trim()) {
-    return "Isi konten produk gratis sebelum memublikasikannya.";
+  if (fields.status.value === "published" && !deliveryInput.value.trim()) {
+    return "Isi konten produk sebelum memublikasikannya.";
   }
   return "";
 }
@@ -214,7 +214,7 @@ async function saveProduct(event) {
       selectedId = data.id;
     }
 
-    if (savedProduct.access_type === "free" && deliveryInput.value.trim()) {
+    if (deliveryInput.value.trim()) {
       const { error } = await supabase
         .from("product_deliveries")
         .upsert({
