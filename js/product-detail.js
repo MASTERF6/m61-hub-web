@@ -171,7 +171,7 @@ async function loadFreeDelivery(productId) {
       const path = productId + "/" + packageFile.name;
       const { data: signed, error: signedError } = await supabase.storage
         .from(PRODUCT_FILES_BUCKET)
-        .createSignedUrl(path, 10 * 60);
+        .createSignedUrl(path, 10 * 60, { download: packageFile.name });
 
       if (!signedError && signed?.signedUrl) {
         const download = document.createElement("a");
