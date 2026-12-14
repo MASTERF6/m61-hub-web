@@ -45,6 +45,13 @@
 
   <script type="module">
     import { loginUser } from "./js/auth.js";
+    import { supabase } from "./js/supabase.js";
+
+    // Already signed in? Do not ask for credentials again.
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData.session) {
+      window.location.replace("dashboard.html");
+    }
 
     const form = document.getElementById("loginForm");
     const button = document.getElementById("loginButton");
