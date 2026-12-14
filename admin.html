@@ -20,6 +20,57 @@
     .top-actions{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
     @media(max-width:760px){.layout{grid-template-columns:1fr}.product-list{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:16px}}
     @media(max-width:480px){.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.product-list{grid-template-columns:1fr}.navlinks{gap:10px}.wrap{margin-top:25px}}
+
+    /* Mobile-first admin improvements */
+    html{scroll-padding-top:76px}
+    .admin-shortcuts{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px max(18px,calc((100% - 1180px)/2));margin:0 0 16px;background:rgba(9,11,19,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(14px);scrollbar-width:none}
+    .admin-shortcuts::-webkit-scrollbar{display:none}
+    .admin-shortcuts a{flex:0 0 auto;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:#111827;color:#dce3f7;text-decoration:none;font-size:11px;font-weight:750}
+    .admin-shortcuts a:active{background:#9274ff30;border-color:#9274ff}
+    #productSection,#ordersSection,#usersSection,#issuesSection,#reviewsSection{scroll-margin-top:76px}
+    .panel{scroll-margin-top:76px}
+    .order-card{min-width:0;overflow-wrap:anywhere}
+    .order-actions{align-items:stretch}
+    .order-actions .btn{min-height:44px}
+    .field input,.field select,.field textarea{max-width:100%}
+    @media(max-width:760px){
+      .nav{width:calc(100% - 28px);height:58px}
+      .navlinks{font-size:11px;gap:12px}
+      .wrap{width:calc(100% - 24px);margin:20px auto 90px}
+      .heading{align-items:flex-start;margin-bottom:16px}
+      .heading h1{font-size:27px}
+      .heading .muted{font-size:12px}
+      .top-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+      .top-actions .btn{min-height:44px}
+      .admin-shortcuts{margin-left:-12px;margin-right:-12px;padding:9px 12px}
+      .layout{grid-template-columns:minmax(0,1fr);gap:12px}
+      .panel{padding:14px;border-radius:13px}
+      .panel h2{font-size:15px}
+      .product-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .product-row{padding:11px;min-width:0}
+      .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+      .field.full{grid-column:1/-1}
+      .field input,.field select,.field textarea{font-size:16px;min-height:46px}
+      .field textarea{min-height:110px}
+      .field textarea.code{min-height:210px;font-size:13px}
+      .actions{display:grid;grid-template-columns:1fr 1fr}
+      .actions .btn{min-height:46px}
+      .actions .btn.primary{grid-column:1/-1;grid-row:1}
+      .order-card{padding:12px}
+      .order-actions{display:grid;grid-template-columns:1fr 1fr}
+      .order-actions label,.order-actions input{grid-column:1/-1}
+      .order-actions input{width:100%!important;min-height:44px!important;font-size:16px}
+      .order-actions .btn{width:100%}
+      #ordersSection>div:first-child,#usersSection>div:first-child,#issuesSection>div:first-child,#reviewsSection>div:first-child{align-items:flex-start!important}
+    }
+    @media(max-width:390px){
+      .product-list,.field-grid{grid-template-columns:1fr}
+      .field.full{grid-column:auto}
+      .navlinks a:first-child{display:none}
+      .actions{grid-template-columns:1fr}
+      .actions .btn.primary{grid-column:auto}
+    }
+
   </style>
 </head>
 <body>
@@ -32,8 +83,15 @@
       <div><div class="eyebrow">M61 HUB CONTROL CENTER</div><h1>Kelola produk</h1><p class="muted">Tambah produk, atur harga, simpan konten gratis, dan publikasikan ke katalog.</p></div>
       <div class="top-actions"><button class="btn" id="newButton" type="button">+ Produk baru</button><button class="btn" id="reloadButton" type="button">Muat ulang</button></div>
     </header>
+    <nav class="admin-shortcuts" aria-label="Navigasi admin">
+      <a href="#productSection">Produk</a>
+      <a href="#ordersSection">Pesanan</a>
+      <a href="#usersSection">Akun</a>
+      <a href="#issuesSection">Laporan</a>
+      <a href="#reviewsSection">Review</a>
+    </nav>
     <div id="pageMessage" class="message" role="status"></div>
-    <div class="layout">
+    <div class="layout" id="productSection">
       <aside class="panel">
         <h2>Daftar produk</h2>
         <div id="productList" class="product-list"><p class="muted">Memuat produk...</p></div>
