@@ -1,0 +1,86 @@
+import { supabase } from "./supabase.js";
+
+const state = document.getElementById("libraryState");
+const items = document.getElementById("libraryItems");
+const history = document.getElementById("orderHistory");
+
+function node(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function price(value) {
+  return new Intl.NumberFormat("id-ID", {style:"currency",currency:"IDR",maximumFractionDigits:0}).format(value || 0);
+}
+
+async function initialize() {
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    state.textContent = "Silakan login untuk melihat library.";
+    const link = node("a","btn","Login");
+    link.href = "./login.html";
+    state.append(link);
+    history.textContent = "Login diperlukan.";
+    return;
+  }
+
+  const { data: entitlements, error } = await supabase
+    .from("product_entitlements")
+    .select("id,granted_at,products(id,slug,title,description,category,price_idr,product_deliveries(content))")
+    .order("granted_at", {ascending:false});
+
+  if (error) {
+    state.textContent = "Library belum dapat dimuat. Pastikan database/orders-and-access.sql sudah dijalankan. " + error.message;
+  } else {
+    const available = (entitlements || []).filter(row => row.products);
+    state.textContent = available.length ? available.length + " produk tersedia." : "Belum ada produk premium di library. Setelah admin menyetujui pembayaran, produk akan muncul di sini.";
+    items.replaceChildren();
+    for (const row of available) {
+      const product = row.products;
+      const card = node("article","item");
+      card.append(node("div","meta",String(product.category || "produk").toUpperCase() + " · " + price(product.price_idr)));
+      card.append(node("h2","",product.title));
+      card.append(node("p","muted",product.description || "Produk premium M61 Hub."));
+      const content = product.product_deliveries?.[0]?.content;
+      if (content) {
+        const code = node("pre","code",content);
+        const copy = node("button","btn","Salin konten");
+        copy.type = "button";
+        copy.addEventListener("click",async()=>{
+          try { await navigator.clipboard.writeText(content); copy.textContent="Berhasil disalin"; }
+          catch { copy.textContent="Gagal menyalin"; }
+          window.setTimeout(()=>{copy.textContent="Salin konten";},2000);
+        });
+        card.append(code,copy);
+      } else {
+        card.append(node("p","muted","Akses sudah aktif, tetapi konten produk belum diunggah admin."));
+      }
+      items.append(card);
+    }
+  }
+
+  const { data: orders, error: orderError } = await supabase
+    .from("orders")
+    .select("id,amount_idr,status,created_at,products(title)")
+    .order("created_at",{ascending:false});
+  if (orderError) {
+    history.textContent = "Riwayat pesanan gagal dimuat: " + orderError.message;
+    return;
+  }
+  history.replaceChildren();
+  if (!orders?.length) {
+    history.textContent = "Belum ada pesanan.";
+    return;
+  }
+  for (const order of orders) {
+    const row = node("div","order");
+    row.append(node("strong","",order.products?.title || "Produk"));
+    row.append(node("div","muted",price(order.amount_idr) + " · " + new Date(order.created_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})));
+    row.append(node("div","status","Status: " + order.status));
+    history.append(row);
+  }
+}
+
+initialize();
