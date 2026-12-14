@@ -56,12 +56,14 @@ async function initialize() {
       }
       const delivery = product.product_deliveries;
       const content = Array.isArray(delivery) ? delivery[0]?.content : delivery?.content;
+      let hasPackageFile = false;
       const { data: files, error: filesError } = await supabase.storage
         .from(PRODUCT_FILES_BUCKET)
         .list(product.id, { limit: 20 });
       if (!filesError && files?.length) {
         const packageFile = files.find(file => /^package\.(lua|zip)$/i.test(file.name));
         if (packageFile) {
+          hasPackageFile = true;
           const path = product.id + "/" + packageFile.name;
           const expiryMinutes = 10;
           const { data: signed, error: signedError } = await supabase.storage
@@ -110,8 +112,8 @@ async function initialize() {
           window.setTimeout(()=>{copy.textContent="Salin konten";},2000);
         });
         card.append(code,copy);
-      } else {
-        card.append(node("p","muted","Akses sudah aktif, tetapi konten produk belum diunggah admin."));
+      } else if (!hasPackageFile) {
+        card.append(node("p","muted","Akses sudah aktif, tetapi konten atau file produk belum diunggah admin."));
       }
       items.append(card);
     }
