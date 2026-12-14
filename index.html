@@ -203,8 +203,9 @@
         <a href="#about">About</a>
       </nav>
       <div class="nav-actions">
-        <a class="button button-quiet" href="./login.html">Login</a>
-        <a class="button button-primary" href="./register.html">Get Started <span aria-hidden="true">↗</span></a>
+        <a class="button button-quiet" id="loginNav" href="./login.html">Login</a>
+        <a class="button button-primary" id="registerNav" href="./register.html">Get Started <span aria-hidden="true">↗</span></a>
+        <a class="button button-primary" id="dashboardNav" href="./dashboard.html" hidden>My Dashboard <span aria-hidden="true">↗</span></a>
         <a class="button button-quiet mobile-menu" href="./products.html" aria-label="Lihat produk">☰</a>
       </div>
     </div>
@@ -379,6 +380,28 @@
         categoryButtons.forEach((item) => item.classList.toggle("active", item.dataset.category === activeCategory));
         filterProducts();
       });
+    });
+  </script>
+
+  <script type="module">
+    import { supabase } from "./js/supabase.js";
+
+    const loginLink = document.getElementById("loginNav");
+    const registerLink = document.getElementById("registerNav");
+    const dashboardLink = document.getElementById("dashboardNav");
+
+    function updateAccountNavigation(session) {
+      const signedIn = Boolean(session?.user);
+      loginLink.hidden = signedIn;
+      registerLink.hidden = signedIn;
+      dashboardLink.hidden = !signedIn;
+    }
+
+    const { data } = await supabase.auth.getSession();
+    updateAccountNavigation(data.session);
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      updateAccountNavigation(session);
     });
   </script>
 </body>
