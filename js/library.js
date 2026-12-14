@@ -36,7 +36,10 @@ async function initialize() {
     state.textContent = "Library belum dapat dimuat. Pastikan database/orders-and-access.sql sudah dijalankan. " + error.message;
   } else {
     const available = (entitlements || []).filter(row => row.products);
-    state.textContent = available.length ? available.length + " produk tersedia." : "Belum ada produk premium di library. Setelah admin menyetujui pembayaran, produk akan muncul di sini.";
+    const activeCount = available.filter(row => !row.expires_at || new Date(row.expires_at).getTime() > Date.now()).length;
+    state.textContent = available.length
+      ? available.length + " produk di library · " + activeCount + " masih memiliki akses aktif."
+      : "Belum ada produk premium di library. Setelah admin menyetujui pembayaran, produk akan muncul di sini.";
     items.replaceChildren();
     for (const row of available) {
       const product = row.products;
