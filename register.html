@@ -1,1 +1,123 @@
 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - M61 Hub</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+  <main class="auth-container">
+    <section class="auth-card">
+
+      <a href="index.html" class="auth-logo">
+        M61<span>HUB</span>
+      </a>
+
+      <h1>Create Account</h1>
+      <p class="auth-description">
+        Join M61 Hub and explore digital resources.
+      </p>
+
+      <form id="registerForm">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          placeholder="Enter your email"
+          required
+        >
+
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          placeholder="Minimum 8 characters"
+          minlength="8"
+          required
+        >
+
+        <label for="confirmPassword">Confirm Password</label>
+        <input
+          type="password"
+          id="confirmPassword"
+          placeholder="Repeat your password"
+          minlength="8"
+          required
+        >
+
+        <button type="submit" class="auth-button" id="registerButton">
+          Create Account
+        </button>
+
+        <div id="message" class="message"></div>
+      </form>
+
+      <p class="auth-footer">
+        Already have an account?
+        <a href="login.html">Login</a>
+      </p>
+
+      <p class="auth-footer">
+        <a href="index.html">← Back to Home</a>
+      </p>
+
+    </section>
+  </main>
+
+  <script type="module">
+    import { registerUser } from "./js/auth.js";
+
+    const form = document.getElementById("registerForm");
+    const button = document.getElementById("registerButton");
+    const message = document.getElementById("message");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const confirmPassword =
+        document.getElementById("confirmPassword").value;
+
+      message.className = "message";
+      message.textContent = "";
+
+      if (password !== confirmPassword) {
+        message.textContent = "Passwords do not match.";
+        message.className = "message error";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Creating Account...";
+
+      try {
+        const data = await registerUser(email, password);
+
+        if (data.session) {
+          message.textContent = "Account created! Redirecting...";
+          message.className = "message success";
+
+          window.location.href = "dashboard.html";
+        } else {
+          message.textContent =
+            "Registration successful! Please check your email to confirm your account.";
+          message.className = "message success";
+        }
+
+      } catch (error) {
+        message.textContent = error.message;
+        message.className = "message error";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Create Account";
+      }
+    });
+  </script>
+
+</body>
+</html>
+
