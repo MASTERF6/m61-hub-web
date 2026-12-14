@@ -3,6 +3,7 @@ import { supabase } from "./supabase.js";
 const state = document.getElementById("detailState");
 const panel = document.getElementById("detailPanel");
 const accessArea = document.getElementById("accessArea");
+const PRODUCT_FILES_BUCKET = "m61-product-files";
 
 function formatPrice(product) {
   if (product.access_type === "free") return "GRATIS";
@@ -139,51 +140,118 @@ async function loadPremiumAccess(product) {
 }
 
 async function loadFreeDelivery(productId) {
+  const section = document.createElement("section");
+  section.className = "delivery";
+  const heading = document.createElement("h2");
+  heading.textContent = "Script / File Produk";
+  section.append(heading);
+
+  let hasAsset = false;
+  let scriptText = "";
+
   const { data, error } = await supabase
     .from("product_deliveries")
     .select("content")
     .eq("product_id", productId)
     .maybeSingle();
 
-  if (error) {
-    const notice = document.createElement("div");
-    notice.className = "notice";
-    notice.textContent = "Konten produk belum siap. Pastikan tabel product_deliveries sudah dibuat di Supabase.";
-    accessArea.append(notice);
-    return;
+  if (!error && data?.content) {
+    scriptText = data.content;
+    hasAsset = true;
   }
 
-  if (!data?.content) {
-    const notice = document.createElement("div");
-    notice.className = "notice";
-    notice.textContent = "Konten produk belum diunggah oleh admin.";
-    accessArea.append(notice);
-    return;
-  }
+  const { data: files, error: filesError } = await supabase.storage
+    .from(PRODUCT_FILES_BUCKET)
+    .list(productId, { limit: 20 });
 
-  const section = document.createElement("section");
-  section.className = "delivery";
-  const heading = document.createElement("h2");
-  heading.textContent = "Konten produk";
-  const code = document.createElement("pre");
-  code.className = "code";
-  code.textContent = data.content;
-  const copy = document.createElement("button");
-  copy.type = "button";
-  copy.className = "button";
-  copy.textContent = "Salin konten";
+  if (!filesError && files?.length) {
+    const packageFile = files.find(file => /^package\.(lua|zip)$/i.test(file.name));
+    if (packageFile) {
+      hasAsset = true;
+      const path = productId + "/" + packageFile.name;
+      const { data: signed, error: signedError } = await supabase.storage
+        .from(PRODUCT_FILES_BUCKET)
+        .createSignedUrl(path, 10 * 60);
 
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(data.content);
-      copy.textContent = "Berhasil disalin";
-    } catch {
-      copy.textContent = "Gagal menyalin — pilih teks secara manual";
+      if (!signedError && signed?.signedUrl) {
+        const download = document.createElement("a");
+        download.className = "button";
+        download.href = signed.signedUrl;
+        download.target = "_blank";
+        download.rel = "noopener noreferrer";
+        download.textContent = "Unduh " + packageFile.name;
+        section.append(download);
+        const hint = document.createElement("p");
+        hint.className = "description";
+        hint.textContent = "Unduhan langsung. Tautan berlaku selama 10 menit.";
+        section.append(hint);
+      }
+
+      if (/\.lua$/i.test(packageFile.name)) {
+        const copyFile = document.createElement("button");
+        copyFile.type = "button";
+        copyFile.className = "button";
+        copyFile.textContent = "Salin isi file Lua";
+        copyFile.addEventListener("click", async () => {
+          copyFile.disabled = true;
+          copyFile.textContent = "Membaca file...";
+          try {
+            const { data: blob, error: blobError } = await supabase.storage
+              .from(PRODUCT_FILES_BUCKET)
+              .download(path);
+            if (blobError) throw blobError;
+            await navigator.clipboard.writeText(await blob.text());
+            copyFile.textContent = "Berhasil disalin";
+          } catch (copyError) {
+            copyFile.textContent = "Gagal menyalin — gunakan Unduh";
+            console.error("Lua copy failed:", copyError);
+          } finally {
+            copyFile.disabled = false;
+            window.setTimeout(() => { copyFile.textContent = "Salin isi file Lua"; }, 2500);
+          }
+        });
+        section.append(copyFile);
+      }
     }
-    window.setTimeout(() => { copy.textContent = "Salin konten"; }, 2200);
-  });
+  }
 
-  section.append(heading, code, copy);
+  if (scriptText) {
+    const details = document.createElement("details");
+    details.style.marginTop = "14px";
+    const summary = document.createElement("summary");
+    summary.textContent = "Lihat script (opsional)";
+    summary.style.cursor = "pointer";
+    const code = document.createElement("pre");
+    code.className = "code";
+    code.textContent = scriptText;
+    details.append(summary, code);
+    section.append(details);
+
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "button";
+    copy.textContent = "Salin script";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(scriptText);
+        copy.textContent = "Berhasil disalin";
+      } catch {
+        copy.textContent = "Gagal menyalin — pilih teks pada pratinjau";
+      }
+      window.setTimeout(() => { copy.textContent = "Salin script"; }, 2200);
+    });
+    section.append(copy);
+  }
+
+  if (!hasAsset) {
+    const notice = document.createElement("div");
+    notice.className = "notice";
+    notice.textContent = error
+      ? "Konten produk belum dapat dimuat. Periksa kebijakan akses database."
+      : "File atau script produk belum diunggah oleh admin.";
+    section.append(notice);
+  }
+
   accessArea.append(section);
 }
 
