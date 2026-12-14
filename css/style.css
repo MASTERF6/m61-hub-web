@@ -188,3 +188,37 @@ a {
     min-height:36px; padding:0 10px; font-size:11px;
   }
 }
+
+
+/* Specificity layer: override each page's older inline navigation rules. */
+.top .nav a:not(.brand),
+.site-header .nav-links a,
+.dashboard-nav-wrap .dashboard-nav-links a {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:38px; padding:0 13px; border:1px solid transparent;
+  border-radius:10px; color:#aeb8d0; text-decoration:none;
+  font-size:12px; font-weight:700; line-height:1.2;
+  transition:color .18s ease,background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.top .nav a:not(.brand):hover,
+.site-header .nav-links a:hover,
+.dashboard-nav-wrap .dashboard-nav-links a:hover {
+  color:#fff; background:rgba(130,105,245,.14);
+  border-color:rgba(146,116,255,.28); transform:translateY(-1px);
+}
+.top .nav a[aria-current="page"], .top .nav a.active,
+.site-header .nav-links a.active,
+.dashboard-nav-wrap .dashboard-nav-links a.active {
+  color:#fff; background:linear-gradient(120deg,rgba(130,100,239,.28),rgba(82,123,233,.22));
+  border-color:rgba(146,116,255,.38); box-shadow:0 5px 18px rgba(83,111,240,.12);
+}
+.top .nav a:focus-visible, .site-header .nav-links a:focus-visible,
+.dashboard-nav-wrap .dashboard-nav-links a:focus-visible {
+  outline:2px solid #9a86ff; outline-offset:3px;
+}
+@media(max-width:560px) {
+  .top .nav a:not(.brand), .site-header .nav-links a,
+  .dashboard-nav-wrap .dashboard-nav-links a {
+    min-height:36px; padding:0 10px; font-size:11px;
+  }
+}
