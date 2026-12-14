@@ -276,7 +276,7 @@ async function loadProductFeedback(product) {
 
   const { data: reviews, error: reviewError } = await supabase
     .from("product_reviews")
-    .select("id,user_id,rating,comment,admin_reply,replied_at,created_at")
+    .select("id,rating,comment,admin_reply,replied_at,created_at")
     .eq("product_id", product.id)
     .order("created_at", { ascending: false });
 
