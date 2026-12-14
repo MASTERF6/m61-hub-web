@@ -3,6 +3,7 @@ import { supabase } from "./supabase.js";
 const state = document.getElementById("libraryState");
 const items = document.getElementById("libraryItems");
 const history = document.getElementById("orderHistory");
+const PRODUCT_FILES_BUCKET = "m61-product-files";
 
 function node(tag, className, text) {
   const el = document.createElement(tag);
@@ -45,6 +46,27 @@ async function initialize() {
       card.append(node("p","muted",product.description || "Produk premium M61 Hub."));
       const delivery = product.product_deliveries;
       const content = Array.isArray(delivery) ? delivery[0]?.content : delivery?.content;
+      const { data: files, error: filesError } = await supabase.storage
+        .from(PRODUCT_FILES_BUCKET)
+        .list(product.id, { limit: 20 });
+      if (!filesError && files?.length) {
+        const packageFile = files.find(file => /^package\\.(lua|zip)$/i.test(file.name));
+        if (packageFile) {
+          const path = product.id + "/" + packageFile.name;
+          const { data: signed, error: signedError } = await supabase.storage
+            .from(PRODUCT_FILES_BUCKET)
+            .createSignedUrl(path, 60);
+          if (!signedError && signed?.signedUrl) {
+            const download = node("a", "btn", "Unduh " + packageFile.name);
+            download.href = signed.signedUrl;
+            download.target = "_blank";
+            download.rel = "noopener noreferrer";
+            card.append(download);
+            card.append(node("p","muted","Tautan unduhan sementara berlaku selama 60 detik."));
+          }
+        }
+      }
+
       if (content) {
         const code = node("pre","code",content);
         const copy = node("button","btn","Salin konten");
