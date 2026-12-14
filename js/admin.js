@@ -4,6 +4,7 @@ const list = document.getElementById("productList");
 const form = document.getElementById("productForm");
 const pageMessage = document.getElementById("pageMessage");
 const saveButton = document.getElementById("saveButton");
+const deleteButton = document.getElementById("deleteButton");
 const accessType = document.getElementById("accessType");
 const deliveryField = document.getElementById("deliveryField");
 const deliveryInput = document.getElementById("delivery");
@@ -57,6 +58,8 @@ function resetForm() {
   deliveryInput.value = "";
   document.getElementById("formTitle").textContent = "Produk baru";
   saveButton.textContent = "Simpan produk";
+  deleteButton.classList.add("hidden");
+  deleteButton.disabled = false;
   updateAccessFields();
   renderList();
   uploadFileButton.disabled = true;
@@ -135,6 +138,8 @@ async function selectProduct(id) {
   deliveryInput.value = "";
   document.getElementById("formTitle").textContent = "Edit produk";
   saveButton.textContent = "Simpan perubahan";
+  deleteButton.classList.remove("hidden");
+  deleteButton.disabled = false;
   updateAccessFields();
   renderList();
   uploadFileButton.disabled = false;
@@ -247,6 +252,76 @@ async function saveProduct(event) {
 }
 
 
+async function deleteSelectedProduct() {
+  if (!selectedId) return;
+  const product = products.find((item) => item.id === selectedId);
+  if (!product) return;
+
+  const confirmed = window.confirm(
+    'Hapus produk "' + product.title + '" secara permanen? Konten dan akses produk terkait juga akan ikut terhapus. Tindakan ini tidak bisa dibatalkan.'
+  );
+  if (!confirmed) return;
+
+  deleteButton.disabled = true;
+  saveButton.disabled = true;
+  deleteButton.textContent = "Menghapus...";
+  try {
+    // Delete the database row first. Orders intentionally restrict deletion
+    // so that purchase history is not silently erased.
+    const { data, error } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", selectedId)
+      .select("id")
+      .single();
+    if (error) throw error;
+    if (!data) throw new Error("Produk tidak ditemukan atau tidak memiliki izin untuk dihapus.");
+
+    // Product content and entitlements are removed by their database
+    // foreign-key cascade. Remove its private storage files as well.
+    const { data: storedFiles, error: listError } = await supabase.storage
+      .from(PRODUCT_FILES_BUCKET)
+      .list(selectedId, { limit: 100 });
+    if (listError) {
+      console.warn("Product deleted, but storage listing failed:", listError);
+      showMessage("Produk terhapus, tetapi file di penyimpanan belum berhasil dibersihkan: " + listError.message, "error");
+    } else {
+      const paths = (storedFiles || [])
+        .filter((item) => item.name && !item.name.startsWith("."))
+        .map((item) => selectedId + "/" + item.name);
+      if (paths.length) {
+        const { error: removeError } = await supabase.storage
+          .from(PRODUCT_FILES_BUCKET)
+          .remove(paths);
+        if (removeError) {
+          console.warn("Product deleted, but storage cleanup failed:", removeError);
+          showMessage("Produk terhapus, tetapi file penyimpanannya belum berhasil dibersihkan: " + removeError.message, "error");
+        } else {
+          showMessage("Produk berhasil dihapus.", "success");
+        }
+      } else {
+        showMessage("Produk berhasil dihapus.", "success");
+      }
+    }
+
+    resetForm();
+    await loadProducts();
+  } catch (error) {
+    console.error("Delete product failed:", error);
+    const message = error.message || "Kesalahan tidak diketahui";
+    if (/foreign key|violates.*constraint|still referenced/i.test(message)) {
+      showMessage("Produk tidak bisa dihapus karena sudah memiliki riwayat pesanan. Ubah statusnya menjadi Archived agar tidak tampil di katalog, tetapi riwayat pembeli tetap aman.", "error");
+    } else {
+      showMessage("Gagal menghapus produk: " + message, "error");
+    }
+  } finally {
+    deleteButton.disabled = !selectedId;
+    deleteButton.textContent = "Hapus produk";
+    saveButton.disabled = false;
+  }
+}
+
+
 async function uploadProductFile() {
   if (!selectedId) {
     fileUploadStatus.textContent = "Simpan atau pilih produk terlebih dahulu.";
@@ -351,6 +426,7 @@ fields.slug.addEventListener("input", () => { slugManuallyEdited = true; });
 fields.accessType.addEventListener("change", updateAccessFields);
 form.addEventListener("submit", saveProduct);
 uploadFileButton.addEventListener("click", uploadProductFile);
+deleteButton.addEventListener("click", deleteSelectedProduct);
 document.getElementById("newButton").addEventListener("click", resetForm);
 document.getElementById("resetButton").addEventListener("click", resetForm);
 document.getElementById("reloadButton").addEventListener("click", async () => {
