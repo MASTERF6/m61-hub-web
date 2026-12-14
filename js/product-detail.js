@@ -390,6 +390,50 @@ async function loadProductFeedback(product) {
     }
   }
 
+  const myReports = makeFeedbackNode("div", "");
+  myReports.style.display = "grid";
+  myReports.style.gap = "10px";
+  myReports.style.marginTop = "14px";
+  const myReportsTitle = makeFeedbackNode("h3", "", "Status laporan saya");
+  myReportsTitle.style.fontSize = "14px";
+  const myReportsMessage = makeFeedbackNode("p", "feedback-note", "Memuat status laporan...");
+  myReports.append(myReportsTitle, myReportsMessage);
+  issueFormArea.append(myReports);
+
+  async function loadMyIssueReports() {
+    const { data: reports, error } = await supabase
+      .from("issue_reports")
+      .select("id,title,status,admin_reply,created_at")
+      .eq("product_id", product.id)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (error) {
+      myReportsMessage.textContent = "Status laporan belum dapat dimuat.";
+      return;
+    }
+    myReports.replaceChildren(myReportsTitle);
+    if (!reports?.length) {
+      myReportsMessage.textContent = "Belum ada laporan untuk produk ini.";
+      myReports.append(myReportsMessage);
+      return;
+    }
+    for (const report of reports) {
+      const card = makeFeedbackNode("article", "feedback-card");
+      const title = makeFeedbackNode("strong", "", report.title);
+      const statusText = report.status === "resolved" ? "Selesai" : report.status === "in_progress" ? "Sedang diperiksa" : "Menunggu admin";
+      const status = makeFeedbackNode("div", "feedback-note", statusText + " · " + formatFeedbackDate(report.created_at));
+      card.append(title, status);
+      if (report.admin_reply) {
+        const reply = makeFeedbackNode("div", "feedback-reply");
+        reply.append(makeFeedbackNode("strong", "", "Balasan admin"), makeFeedbackNode("div", "", report.admin_reply));
+        card.append(reply);
+      }
+      myReports.append(card);
+    }
+  }
+
+  await loadMyIssueReports();
+
   const issueForm = makeFeedbackNode("form", "feedback-form");
   const typeLabel = makeFeedbackNode("label", "", "Jenis laporan");
   typeLabel.htmlFor = "issueCategory";
@@ -435,6 +479,7 @@ async function loadProductFeedback(product) {
     }
     issueStatus.textContent = "Laporan berhasil dikirim. Admin akan memeriksanya.";
     issueForm.reset();
+    await loadMyIssueReports();
   });
   issueFormArea.append(issueForm);
 }
