@@ -122,7 +122,7 @@ async function loadPremiumAccess(product) {
       "Order ID: " + orderId,
       "Harga: " + formatPrice(product),
       "Mohon arahan pembayaran. Terima kasih."
-    ].join("\\n");
+    ].join("\n");
     const link = document.createElement("a");
     link.className = "button";
     link.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
