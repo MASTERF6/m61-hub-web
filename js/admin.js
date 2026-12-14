@@ -293,5 +293,97 @@ document.getElementById("reloadButton").addEventListener("click", async () => {
   }
 });
 
+
+const ordersList = document.getElementById("ordersList");
+const ordersMessage = document.getElementById("ordersMessage");
+const orderSearch = document.getElementById("orderSearch");
+let orders = [];
+
+function formatOrderDate(value) {
+  return new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+}
+
+function renderOrders() {
+  const term = orderSearch.value.trim().toLowerCase();
+  const filtered = orders.filter((order) => (order.buyer_email || "").toLowerCase().includes(term));
+  ordersList.replaceChildren();
+  if (!filtered.length) {
+    ordersMessage.textContent = term ? "Tidak ada pesanan untuk email tersebut." : "Belum ada pesanan.";
+    return;
+  }
+  ordersMessage.textContent = filtered.length + " pesanan ditampilkan.";
+  for (const order of filtered) {
+    const card = document.createElement("article");
+    card.className = "order-card";
+    const title = document.createElement("strong");
+    title.textContent = order.products?.title || "Produk tidak tersedia";
+    const email = document.createElement("div");
+    email.className = "order-meta";
+    email.textContent = "Pembeli: " + order.buyer_email;
+    const detail = document.createElement("div");
+    detail.className = "order-meta";
+    detail.textContent = "ID: " + order.id + " · " + formatPrice({access_type:"premium",price_idr:order.amount_idr}) + " · " + formatOrderDate(order.created_at);
+    const status = document.createElement("div");
+    status.className = "order-status";
+    status.textContent = "Status: " + order.status;
+    card.append(title,email,detail,status);
+    if (order.status === "pending") {
+      const actions = document.createElement("div");
+      actions.className = "order-actions";
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "btn primary";
+      approve.textContent = "Berikan Akses";
+      approve.addEventListener("click", () => reviewOrder(order.id, "admin_approve_order", approve));
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.className = "btn danger";
+      reject.textContent = "Tolak";
+      reject.addEventListener("click", () => reviewOrder(order.id, "admin_reject_order", reject));
+      actions.append(approve,reject);
+      card.append(actions);
+    }
+    ordersList.append(card);
+  }
+}
+
+async function loadOrders() {
+  ordersMessage.textContent = "Memuat pesanan...";
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,products(title)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  orders = data || [];
+  renderOrders();
+}
+
+async function reviewOrder(orderId, rpcName, button) {
+  if (!window.confirm(rpcName === "admin_approve_order"
+    ? "Pembayaran sudah benar-benar diverifikasi dan akses akan diberikan?"
+    : "Tolak pesanan ini?")) return;
+  button.disabled = true;
+  const { error } = await supabase.rpc(rpcName, { p_order_id: orderId });
+  if (error) {
+    showMessage("Gagal memproses pesanan: " + error.message, "error");
+    button.disabled = false;
+    return;
+  }
+  showMessage(rpcName === "admin_approve_order"
+    ? "Pesanan disetujui dan akses produk telah diberikan."
+    : "Pesanan ditolak.", "success");
+  await loadOrders();
+}
+
+orderSearch.addEventListener("input", renderOrders);
+document.getElementById("reloadOrdersButton").addEventListener("click", async () => {
+  try { await loadOrders(); } catch (error) { ordersMessage.textContent = "Gagal memuat pesanan: " + error.message; }
+});
+
 updateAccessFields();
-initialize();
+initialize().then(async () => {
+  if (ordersList && !document.querySelector(".dashboard-container")) {
+    try { await loadOrders(); } catch (error) { ordersMessage.textContent = "Gagal memuat pesanan: " + error.message; }
+  }
+});
+
