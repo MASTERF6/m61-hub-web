@@ -279,12 +279,13 @@ async function deleteSelectedProduct() {
 
     // Product content and entitlements are removed by their database
     // foreign-key cascade. Remove its private storage files as well.
+    let cleanupWarning = "";
     const { data: storedFiles, error: listError } = await supabase.storage
       .from(PRODUCT_FILES_BUCKET)
       .list(selectedId, { limit: 100 });
     if (listError) {
       console.warn("Product deleted, but storage listing failed:", listError);
-      showMessage("Produk terhapus, tetapi file di penyimpanan belum berhasil dibersihkan: " + listError.message, "error");
+      cleanupWarning = " File penyimpanannya belum berhasil dibersihkan: " + listError.message;
     } else {
       const paths = (storedFiles || [])
         .filter((item) => item.name && !item.name.startsWith("."))
@@ -295,17 +296,17 @@ async function deleteSelectedProduct() {
           .remove(paths);
         if (removeError) {
           console.warn("Product deleted, but storage cleanup failed:", removeError);
-          showMessage("Produk terhapus, tetapi file penyimpanannya belum berhasil dibersihkan: " + removeError.message, "error");
-        } else {
-          showMessage("Produk berhasil dihapus.", "success");
+          cleanupWarning = " File penyimpanannya belum berhasil dibersihkan: " + removeError.message;
         }
-      } else {
-        showMessage("Produk berhasil dihapus.", "success");
       }
     }
 
     resetForm();
     await loadProducts();
+    showMessage(
+      cleanupWarning ? "Produk terhapus." + cleanupWarning : "Produk berhasil dihapus.",
+      cleanupWarning ? "error" : "success"
+    );
   } catch (error) {
     console.error("Delete product failed:", error);
     const message = error.message || "Kesalahan tidak diketahui";
