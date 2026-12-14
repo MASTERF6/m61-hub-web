@@ -533,7 +533,7 @@ async function loadAdminReviews() {
   reviewsAdminMessage.textContent = "Memuat review...";
   const { data, error } = await supabase
     .from("product_reviews")
-    .select("id,user_id,rating,comment,admin_reply,created_at,products(title)")
+    .select("id,rating,comment,admin_reply,created_at,products(title)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   adminReviews = data || [];
