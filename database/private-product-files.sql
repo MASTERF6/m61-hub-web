@@ -47,13 +47,17 @@ using (
     select 1
     from public.products p
     where p.id::text = (storage.foldername(name))[1]
-      and p.status = 'published'
       and (
         public.is_admin()
-        or p.access_type = 'free'
-        or exists (
-          select 1 from public.product_entitlements e
-          where e.product_id = p.id and e.user_id = (select auth.uid())
+        or (
+          p.status = 'published'
+          and (
+            p.access_type = 'free'
+            or exists (
+              select 1 from public.product_entitlements e
+              where e.product_id = p.id and e.user_id = (select auth.uid())
+            )
+          )
         )
       )
   )
