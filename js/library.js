@@ -53,7 +53,20 @@ async function initialize() {
         ? "Akses berakhir: " + expiresAt.toLocaleString("id-ID")
         : expiresAt ? "Akses sampai: " + expiresAt.toLocaleString("id-ID") : "Akses tanpa batas waktu"));
       if (isExpired) {
-        card.append(node("p","muted","Masa akses produk ini sudah berakhir. Hubungi admin untuk memperpanjang akses."));
+        card.append(node("p","muted","Masa akses produk ini sudah berakhir. Hubungi admin untuk meminta perpanjangan akses."));
+        const message = [
+          "Halo Admin M61 Hub, saya ingin memperpanjang akses produk.",
+          "Produk: " + (product.title || "Tidak diketahui"),
+          "Email akun: " + (user.email || "Tidak tersedia"),
+          "Status: akses telah berakhir pada " + expiresAt.toLocaleString("id-ID"),
+          "Mohon info cara memperpanjang akses. Terima kasih."
+        ].join("\\n");
+        const contact = node("a","btn","Perpanjang Akses via WhatsApp");
+        contact.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+        contact.target = "_blank";
+        contact.rel = "noopener noreferrer";
+        contact.setAttribute("aria-label","Hubungi admin M61 Hub untuk memperpanjang akses " + (product.title || "produk"));
+        card.append(contact);
         items.append(card);
         continue;
       }
