@@ -20,7 +20,6 @@ const fields = {
   description: document.getElementById("description"),
   accessType,
   price: document.getElementById("price"),
-  downloadMinutes: document.getElementById("downloadMinutes"),
   status: document.getElementById("status"),
   coverUrl: document.getElementById("coverUrl")
 };
@@ -53,7 +52,6 @@ function resetForm() {
   slugManuallyEdited = false;
   form.reset();
   fields.price.value = "0";
-  fields.downloadMinutes.value = "10";
   fields.accessType.value = "free";
   fields.status.value = "draft";
   deliveryInput.value = "";
@@ -110,7 +108,7 @@ async function loadProducts() {
   list.textContent = "Memuat produk...";
   const { data, error } = await supabase
     .from("products")
-    .select("id, slug, title, short_description, description, category, access_type, price_idr, download_link_minutes, cover_url, status, created_at")
+    .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, status, created_at")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -132,7 +130,6 @@ async function selectProduct(id) {
   fields.description.value = product.description || "";
   fields.accessType.value = product.access_type || "free";
   fields.price.value = String(product.price_idr || 0);
-  fields.downloadMinutes.value = String(product.download_link_minutes || 10);
   fields.status.value = product.status || "draft";
   fields.coverUrl.value = product.cover_url || "";
   deliveryInput.value = "";
@@ -162,14 +159,12 @@ function validateForm() {
   const title = fields.title.value.trim();
   const slug = fields.slug.value.trim();
   const price = Number(fields.price.value);
-  const downloadMinutes = Number(fields.downloadMinutes.value);
   const cover = fields.coverUrl.value.trim();
 
   if (!title || !slug) return "Nama produk dan slug wajib diisi.";
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.";
   if (fields.accessType.value === "premium" && (!Number.isInteger(price) || price <= 0)) return "Harga produk premium harus lebih dari 0.";
   if (fields.accessType.value === "free" && price !== 0) return "Produk gratis harus memiliki harga 0.";
-  if (!Number.isInteger(downloadMinutes) || downloadMinutes < 1 || downloadMinutes > 10080) return "Masa berlaku link harus 1 sampai 10.080 menit.";
   if (cover) {
     try {
       if (new URL(cover).protocol !== "https:") return "URL cover harus menggunakan HTTPS.";
@@ -202,7 +197,6 @@ async function saveProduct(event) {
     description: fields.description.value.trim(),
     access_type: fields.accessType.value,
     price_idr: fields.accessType.value === "free" ? 0 : Number(fields.price.value),
-    download_link_minutes: Number(fields.downloadMinutes.value),
     cover_url: fields.coverUrl.value.trim() || null,
     status: fields.status.value
   };
@@ -408,14 +402,26 @@ function renderOrders() {
       const approve = document.createElement("button");
       approve.type = "button";
       approve.className = "btn primary";
+      const durationWrap = document.createElement("label");
+      durationWrap.className = "order-meta";
+      durationWrap.textContent = "Durasi akses (menit)";
+      const duration = document.createElement("input");
+      duration.type = "number";
+      duration.min = "1";
+      duration.max = "525600";
+      duration.step = "1";
+      duration.value = "60";
+      duration.inputMode = "numeric";
+      duration.setAttribute("aria-label", "Durasi akses dalam menit");
+      duration.style.cssText = "display:block;width:150px;min-height:38px;margin-top:5px;padding:8px 10px;border:1px solid #303b53;border-radius:8px;background:#090e19;color:#f4f6ff";
       approve.textContent = "Berikan Akses";
-      approve.addEventListener("click", () => reviewOrder(order.id, "admin_approve_order", approve));
+      approve.addEventListener("click", () => reviewOrder(order.id, "admin_approve_order", approve, duration.value));
       const reject = document.createElement("button");
       reject.type = "button";
       reject.className = "btn danger";
       reject.textContent = "Tolak";
       reject.addEventListener("click", () => reviewOrder(order.id, "admin_reject_order", reject));
-      actions.append(approve,reject);
+      actions.append(durationWrap, duration, approve, reject);
       card.append(actions);
     }
     ordersList.append(card);
@@ -433,12 +439,20 @@ async function loadOrders() {
   renderOrders();
 }
 
-async function reviewOrder(orderId, rpcName, button) {
+async function reviewOrder(orderId, rpcName, button, durationValue) {
+  const durationMinutes = Number(durationValue);
+  if (rpcName === "admin_approve_order" && (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 525600)) {
+    showMessage("Durasi akses harus 1 sampai 525.600 menit.", "error");
+    return;
+  }
   if (!window.confirm(rpcName === "admin_approve_order"
-    ? "Pembayaran sudah benar-benar diverifikasi dan akses akan diberikan?"
+    ? "Pembayaran sudah diverifikasi? Akses akan aktif selama " + durationMinutes + " menit."
     : "Tolak pesanan ini?")) return;
   button.disabled = true;
-  const { error } = await supabase.rpc(rpcName, { p_order_id: orderId });
+  const args = rpcName === "admin_approve_order"
+    ? { p_order_id: orderId, p_duration_minutes: durationMinutes }
+    : { p_order_id: orderId };
+  const { error } = await supabase.rpc(rpcName, args);
   if (error) {
     showMessage("Gagal memproses pesanan: " + error.message, "error");
     button.disabled = false;
