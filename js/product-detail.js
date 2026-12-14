@@ -54,10 +54,7 @@ async function loadDetail() {
     accessArea.replaceChildren();
 
     if (product.access_type === "premium") {
-      const notice = document.createElement("div");
-      notice.className = "notice";
-      notice.textContent = "Produk ini memerlukan akses premium. Konten produk tetap terlindungi dan belum dapat dibuka dari halaman publik. Sistem verifikasi pembelian dan library akan ditambahkan pada tahap berikutnya.";
-      accessArea.append(notice);
+      await loadPremiumAccess(product);
     } else {
       await loadFreeDelivery(product.id);
     }
@@ -68,6 +65,76 @@ async function loadDetail() {
     console.error("Product detail load failed:", error);
     showState("Detail produk gagal dimuat. Pastikan SQL katalog dan kebijakan database sudah dijalankan.");
   }
+}
+
+async function loadPremiumAccess(product) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const { data: entitlement, error } = await supabase
+      .from("product_entitlements")
+      .select("id")
+      .eq("product_id", product.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (entitlement) {
+      const notice = document.createElement("div");
+      notice.className = "notice";
+      notice.textContent = "Akses premium aktif untuk akun " + user.email + ". Konten produk tersedia di bawah ini.";
+      accessArea.append(notice);
+      await loadFreeDelivery(product.id);
+      return;
+    }
+  }
+
+  const notice = document.createElement("div");
+  notice.className = "notice";
+  notice.textContent = "Produk premium. Buat pesanan, lanjutkan konfirmasi melalui WhatsApp bisnis, lalu tunggu admin memverifikasi pembayaran sebelum akses diberikan.";
+  const buy = document.createElement("button");
+  buy.type = "button";
+  buy.className = "button";
+  buy.textContent = "Buat Pesanan Premium";
+  const feedback = document.createElement("p");
+  feedback.className = "description";
+  feedback.style.marginTop = "12px";
+  buy.addEventListener("click", async () => {
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (!currentUser) {
+      window.location.href = "./login.html";
+      return;
+    }
+    buy.disabled = true;
+    buy.textContent = "Membuat pesanan...";
+    feedback.textContent = "";
+    const { data: orderId, error } = await supabase.rpc("create_premium_order", {
+      p_product_id: product.id
+    });
+    if (error) {
+      feedback.textContent = error.message || "Pesanan gagal dibuat.";
+      buy.disabled = false;
+      buy.textContent = "Buat Pesanan Premium";
+      return;
+    }
+    const message = [
+      "Halo Admin M61 Hub, saya ingin konfirmasi pesanan premium.",
+      "Produk: " + product.title,
+      "Email akun: " + currentUser.email,
+      "Order ID: " + orderId,
+      "Harga: " + formatPrice(product),
+      "Mohon arahan pembayaran. Terima kasih."
+    ].join("\\n");
+    const link = document.createElement("a");
+    link.className = "button";
+    link.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Lanjutkan ke WhatsApp";
+    feedback.textContent = "Pesanan berhasil dibuat dengan status MENUNGGU. Jangan tutup halaman sebelum melanjutkan konfirmasi.";
+    accessArea.append(link);
+    buy.textContent = "Pesanan Dibuat";
+    buy.disabled = true;
+  });
+  accessArea.append(notice, buy, feedback);
 }
 
 async function loadFreeDelivery(productId) {
