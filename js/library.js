@@ -60,13 +60,13 @@ async function initialize() {
         .from(PRODUCT_FILES_BUCKET)
         .list(product.id, { limit: 20 });
       if (!filesError && files?.length) {
-        const packageFile = files.find(file => /^package\\.(lua|zip)$/i.test(file.name));
+        const packageFile = files.find(file => /^package\.(lua|zip)$/i.test(file.name));
         if (packageFile) {
           const path = product.id + "/" + packageFile.name;
           const expiryMinutes = 10;
           const { data: signed, error: signedError } = await supabase.storage
             .from(PRODUCT_FILES_BUCKET)
-            .createSignedUrl(path, expiryMinutes * 60);
+            .createSignedUrl(path, expiryMinutes * 60, { download: packageFile.name });
           if (!signedError && signed?.signedUrl) {
             const download = node("a", "btn", "Unduh " + packageFile.name);
             download.href = signed.signedUrl;
@@ -74,7 +74,7 @@ async function initialize() {
             download.rel = "noopener noreferrer";
             card.append(download);
             card.append(node("p","muted","Tautan unduhan sementara berlaku selama " + expiryMinutes + " menit."));
-            if (/\\.lua$/i.test(packageFile.name)) {
+            if (/\.lua$/i.test(packageFile.name)) {
               const copyFile = node("button", "btn", "Salin isi file Lua");
               copyFile.type = "button";
               copyFile.addEventListener("click", async () => {
