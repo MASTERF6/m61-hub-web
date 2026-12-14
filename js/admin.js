@@ -20,6 +20,7 @@ const fields = {
   description: document.getElementById("description"),
   accessType,
   price: document.getElementById("price"),
+  downloadMinutes: document.getElementById("downloadMinutes"),
   status: document.getElementById("status"),
   coverUrl: document.getElementById("coverUrl")
 };
@@ -52,6 +53,7 @@ function resetForm() {
   slugManuallyEdited = false;
   form.reset();
   fields.price.value = "0";
+  fields.downloadMinutes.value = "10";
   fields.accessType.value = "free";
   fields.status.value = "draft";
   deliveryInput.value = "";
@@ -108,7 +110,7 @@ async function loadProducts() {
   list.textContent = "Memuat produk...";
   const { data, error } = await supabase
     .from("products")
-    .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, status, created_at")
+    .select("id, slug, title, short_description, description, category, access_type, price_idr, download_link_minutes, cover_url, status, created_at")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -130,6 +132,7 @@ async function selectProduct(id) {
   fields.description.value = product.description || "";
   fields.accessType.value = product.access_type || "free";
   fields.price.value = String(product.price_idr || 0);
+  fields.downloadMinutes.value = String(product.download_link_minutes || 10);
   fields.status.value = product.status || "draft";
   fields.coverUrl.value = product.cover_url || "";
   deliveryInput.value = "";
@@ -159,12 +162,14 @@ function validateForm() {
   const title = fields.title.value.trim();
   const slug = fields.slug.value.trim();
   const price = Number(fields.price.value);
+  const downloadMinutes = Number(fields.downloadMinutes.value);
   const cover = fields.coverUrl.value.trim();
 
   if (!title || !slug) return "Nama produk dan slug wajib diisi.";
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.";
   if (fields.accessType.value === "premium" && (!Number.isInteger(price) || price <= 0)) return "Harga produk premium harus lebih dari 0.";
   if (fields.accessType.value === "free" && price !== 0) return "Produk gratis harus memiliki harga 0.";
+  if (!Number.isInteger(downloadMinutes) || downloadMinutes < 1 || downloadMinutes > 10080) return "Masa berlaku link harus 1 sampai 10.080 menit.";
   if (cover) {
     try {
       if (new URL(cover).protocol !== "https:") return "URL cover harus menggunakan HTTPS.";
@@ -197,6 +202,7 @@ async function saveProduct(event) {
     description: fields.description.value.trim(),
     access_type: fields.accessType.value,
     price_idr: fields.accessType.value === "free" ? 0 : Number(fields.price.value),
+    download_link_minutes: Number(fields.downloadMinutes.value),
     cover_url: fields.coverUrl.value.trim() || null,
     status: fields.status.value
   };
