@@ -103,6 +103,13 @@
       registerUser,
       resendConfirmationEmail
     } from "./js/auth.js";
+    import { supabase } from "./js/supabase.js";
+
+    // Existing sessions should continue to the dashboard, not register again.
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData.session) {
+      window.location.replace("dashboard.html");
+    }
 
     const form = document.getElementById("registerForm");
     const registerButton = document.getElementById("registerButton");
