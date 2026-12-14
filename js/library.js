@@ -74,6 +74,28 @@ async function initialize() {
             download.rel = "noopener noreferrer";
             card.append(download);
             card.append(node("p","muted","Tautan unduhan sementara berlaku selama " + expiryMinutes + " menit."));
+            if (/\\.lua$/i.test(packageFile.name)) {
+              const copyFile = node("button", "btn", "Salin isi file Lua");
+              copyFile.type = "button";
+              copyFile.addEventListener("click", async () => {
+                copyFile.disabled = true;
+                copyFile.textContent = "Membaca file...";
+                try {
+                  const { data: blob, error: blobError } = await supabase.storage
+                    .from(PRODUCT_FILES_BUCKET).download(path);
+                  if (blobError) throw blobError;
+                  await navigator.clipboard.writeText(await blob.text());
+                  copyFile.textContent = "Berhasil disalin";
+                } catch (copyError) {
+                  console.error("Lua copy failed:", copyError);
+                  copyFile.textContent = "Gagal menyalin — gunakan Unduh";
+                } finally {
+                  copyFile.disabled = false;
+                  window.setTimeout(() => { copyFile.textContent = "Salin isi file Lua"; }, 2500);
+                }
+              });
+              card.append(copyFile);
+            }
           }
         }
       }
