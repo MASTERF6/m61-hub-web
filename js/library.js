@@ -29,7 +29,7 @@ async function initialize() {
 
   const { data: entitlements, error } = await supabase
     .from("product_entitlements")
-    .select("id,granted_at,products(id,slug,title,description,category,price_idr,product_deliveries(content))")
+    .select("id,granted_at,products(id,slug,title,description,category,price_idr,download_link_minutes,product_deliveries(content))")
     .order("granted_at", {ascending:false});
 
   if (error) {
@@ -53,16 +53,17 @@ async function initialize() {
         const packageFile = files.find(file => /^package\\.(lua|zip)$/i.test(file.name));
         if (packageFile) {
           const path = product.id + "/" + packageFile.name;
+          const expiryMinutes = Math.min(10080, Math.max(1, Number(product.download_link_minutes) || 10));
           const { data: signed, error: signedError } = await supabase.storage
             .from(PRODUCT_FILES_BUCKET)
-            .createSignedUrl(path, 60);
+            .createSignedUrl(path, expiryMinutes * 60);
           if (!signedError && signed?.signedUrl) {
             const download = node("a", "btn", "Unduh " + packageFile.name);
             download.href = signed.signedUrl;
             download.target = "_blank";
             download.rel = "noopener noreferrer";
             card.append(download);
-            card.append(node("p","muted","Tautan unduhan sementara berlaku selama 60 detik."));
+            card.append(node("p","muted","Tautan unduhan sementara berlaku selama " + expiryMinutes + " menit."));
           }
         }
       }
