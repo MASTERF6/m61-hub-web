@@ -4,9 +4,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b14">
   <title>Register - M61 Hub</title>
   <link rel="stylesheet" href="./css/style.css">
 </head>
+
 <body>
 
   <main class="auth-container">
@@ -17,16 +19,19 @@
       </a>
 
       <h1>Create Account</h1>
+
       <p class="auth-description">
         Join M61 Hub and explore digital resources.
       </p>
 
       <form id="registerForm">
+
         <label for="email">Email Address</label>
         <input
           type="email"
           id="email"
           placeholder="Enter your email"
+          autocomplete="email"
           required
         >
 
@@ -36,6 +41,7 @@
           id="password"
           placeholder="Minimum 8 characters"
           minlength="8"
+          autocomplete="new-password"
           required
         >
 
@@ -45,15 +51,39 @@
           id="confirmPassword"
           placeholder="Repeat your password"
           minlength="8"
+          autocomplete="new-password"
           required
         >
 
-        <button type="submit" class="auth-button" id="registerButton">
+        <button
+          type="submit"
+          class="auth-button"
+          id="registerButton"
+        >
           Create Account
         </button>
 
-        <div id="message" class="message"></div>
       </form>
+
+      <div id="message" class="message"></div>
+
+      <div id="resendSection" style="display:none; margin-top:15px;">
+
+        <p style="color:#929db2;font-size:13px;line-height:1.6;">
+          Belum menerima email konfirmasi atau link sebelumnya bermasalah?
+          Kamu bisa meminta email konfirmasi baru.
+        </p>
+
+        <button
+          type="button"
+          class="auth-button"
+          id="resendButton"
+          style="background:#26375f;"
+        >
+          Resend Confirmation Email
+        </button>
+
+      </div>
 
       <p class="auth-footer">
         Already have an account?
@@ -68,13 +98,26 @@
   </main>
 
   <script type="module">
-    import { registerUser } from "./js/auth.js";
+
+    import {
+      registerUser,
+      resendConfirmationEmail
+    } from "./js/auth.js";
 
     const form = document.getElementById("registerForm");
-    const button = document.getElementById("registerButton");
+    const registerButton = document.getElementById("registerButton");
+    const resendButton = document.getElementById("resendButton");
     const message = document.getElementById("message");
+    const resendSection = document.getElementById("resendSection");
 
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = "message " + type;
+    }
+
+    // REGISTER
     form.addEventListener("submit", async (event) => {
+
       event.preventDefault();
 
       const email = document.getElementById("email").value.trim();
@@ -84,40 +127,95 @@
 
       message.className = "message";
       message.textContent = "";
+      resendSection.style.display = "none";
 
       if (password !== confirmPassword) {
-        message.textContent = "Passwords do not match.";
-        message.className = "message error";
+        showMessage("Passwords do not match.", "error");
         return;
       }
 
-      button.disabled = true;
-      button.textContent = "Creating Account...";
+      if (password.length < 8) {
+        showMessage("Password must be at least 8 characters.", "error");
+        return;
+      }
+
+      registerButton.disabled = true;
+      registerButton.textContent = "Creating Account...";
 
       try {
+
         const data = await registerUser(email, password);
 
         if (data.session) {
-          message.textContent = "Account created! Redirecting...";
-          message.className = "message success";
+
+          showMessage(
+            "Account created successfully! Redirecting...",
+            "success"
+          );
 
           window.location.href = "dashboard.html";
+
         } else {
-          message.textContent =
-            "Registration successful! Please check your email to confirm your account.";
-          message.className = "message success";
+
+          showMessage(
+            "Registration request completed. Please check your email for confirmation. If you already registered, use the resend button below.",
+            "success"
+          );
+
+          resendSection.style.display = "block";
+
         }
 
       } catch (error) {
-        message.textContent = error.message;
-        message.className = "message error";
+
+        showMessage(error.message, "error");
+        resendSection.style.display = "block";
+
       } finally {
-        button.disabled = false;
-        button.textContent = "Create Account";
+
+        registerButton.disabled = false;
+        registerButton.textContent = "Create Account";
+
       }
+
     });
+
+    // RESEND CONFIRMATION EMAIL
+    resendButton.addEventListener("click", async () => {
+
+      const email = document.getElementById("email").value.trim();
+
+      if (!email) {
+        showMessage("Please enter your email address first.", "error");
+        return;
+      }
+
+      resendButton.disabled = true;
+      resendButton.textContent = "Sending...";
+
+      try {
+
+        await resendConfirmationEmail(email);
+
+        showMessage(
+          "Confirmation email requested. Check your inbox and spam folder.",
+          "success"
+        );
+
+      } catch (error) {
+
+        showMessage(error.message, "error");
+
+      } finally {
+
+        resendButton.disabled = false;
+        resendButton.textContent = "Resend Confirmation Email";
+
+      }
+
+    });
+
   </script>
 
 </body>
 </html>
-
