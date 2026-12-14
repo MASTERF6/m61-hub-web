@@ -60,6 +60,7 @@ async function loadDetail() {
       await loadFreeDelivery(product.id);
     }
 
+    await loadProductFeedback(product);
     state.hidden = true;
     panel.hidden = false;
   } catch (error) {
@@ -254,5 +255,189 @@ async function loadFreeDelivery(productId) {
 
   accessArea.append(section);
 }
+
+
+function makeFeedbackNode(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+
+function formatFeedbackDate(value) {
+  return new Date(value).toLocaleDateString("id-ID", { dateStyle: "medium" });
+}
+
+async function loadProductFeedback(product) {
+  const summary = document.getElementById("reviewsSummary");
+  const reviewList = document.getElementById("reviewsList");
+  const reviewFormArea = document.getElementById("reviewFormArea");
+  const issueFormArea = document.getElementById("issueFormArea");
+
+  const { data: reviews, error: reviewError } = await supabase
+    .from("product_reviews")
+    .select("id,user_id,rating,comment,admin_reply,replied_at,created_at")
+    .eq("product_id", product.id)
+    .order("created_at", { ascending: false });
+
+  if (reviewError) {
+    summary.textContent = "Ulasan belum dapat dimuat. Pastikan migrasi feedback sudah dijalankan.";
+  } else {
+    const rows = reviews || [];
+    const average = rows.length
+      ? rows.reduce((total, review) => total + review.rating, 0) / rows.length
+      : 0;
+    summary.textContent = rows.length
+      ? "★ " + average.toFixed(1) + " dari 5 · " + rows.length + " ulasan pembeli"
+      : "Belum ada ulasan untuk produk ini.";
+    reviewList.replaceChildren();
+    for (const review of rows) {
+      const card = makeFeedbackNode("article", "feedback-card");
+      const stars = makeFeedbackNode("div", "stars", "★".repeat(review.rating) + "☆".repeat(5 - review.rating));
+      const date = makeFeedbackNode("div", "feedback-note", "Pembeli terverifikasi · " + formatFeedbackDate(review.created_at));
+      const comment = makeFeedbackNode("p", "description", review.comment || "Tanpa komentar.");
+      card.append(stars, date, comment);
+      if (review.admin_reply) {
+        const reply = makeFeedbackNode("div", "feedback-reply");
+        const replyTitle = makeFeedbackNode("strong", "", "Balasan M61 Hub");
+        const replyText = makeFeedbackNode("div", "", review.admin_reply);
+        reply.append(replyTitle, replyText);
+        card.append(reply);
+      }
+      reviewList.append(card);
+    }
+  }
+
+  const { data: authData } = await supabase.auth.getUser();
+  const user = authData?.user || null;
+  if (!user) {
+    const login = makeFeedbackNode("a", "button", "Login untuk memberi ulasan atau melaporkan bug");
+    login.href = "./login.html";
+    reviewFormArea.append(login);
+    const issueLogin = makeFeedbackNode("a", "button", "Login untuk melaporkan masalah");
+    issueLogin.href = "./login.html";
+    issueFormArea.append(issueLogin);
+    return;
+  }
+
+  const { data: approvedOrder, error: purchaseError } = await supabase
+    .from("orders")
+    .select("id")
+    .eq("product_id", product.id)
+    .eq("user_id", user.id)
+    .eq("status", "approved")
+    .limit(1)
+    .maybeSingle();
+
+  if (purchaseError) {
+    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Status pembelian belum dapat diverifikasi."));
+  } else if (!approvedOrder) {
+    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Ulasan bintang hanya tersedia untuk pembeli yang pesanan premiumnya sudah disetujui admin."));
+  } else {
+    const { data: existingReview, error: ownReviewError } = await supabase
+      .from("product_reviews")
+      .select("id")
+      .eq("product_id", product.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (ownReviewError) {
+      reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Formulir ulasan belum dapat dimuat."));
+    } else if (existingReview) {
+      reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Kamu sudah mengirim ulasan untuk produk ini. Terima kasih!"));
+    } else {
+      const form = makeFeedbackNode("form", "feedback-form");
+      const ratingLabel = makeFeedbackNode("label", "", "Rating bintang");
+      ratingLabel.htmlFor = "reviewRating";
+      const rating = makeFeedbackNode("select");
+      rating.id = "reviewRating";
+      rating.required = true;
+      for (let value = 5; value >= 1; value--) {
+        const option = makeFeedbackNode("option", "", value + " bintang");
+        option.value = String(value);
+        rating.append(option);
+      }
+      const commentLabel = makeFeedbackNode("label", "", "Ulasan");
+      commentLabel.htmlFor = "reviewComment";
+      const comment = makeFeedbackNode("textarea");
+      comment.id = "reviewComment";
+      comment.maxLength = 1200;
+      comment.placeholder = "Ceritakan pengalaman menggunakan produk ini...";
+      comment.required = true;
+      const submit = makeFeedbackNode("button", "button", "Kirim ulasan");
+      submit.type = "submit";
+      const status = makeFeedbackNode("p", "feedback-note", "");
+      form.append(ratingLabel, rating, commentLabel, comment, submit, status);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        submit.disabled = true;
+        status.textContent = "Mengirim ulasan...";
+        const { error } = await supabase.from("product_reviews").insert({
+          product_id: product.id,
+          rating: Number(rating.value),
+          comment: comment.value.trim()
+        });
+        if (error) {
+          status.textContent = "Ulasan gagal dikirim: " + error.message;
+          submit.disabled = false;
+          return;
+        }
+        status.textContent = "Terima kasih! Ulasan berhasil dikirim.";
+        form.replaceChildren(status);
+        await loadProductFeedback(product);
+      });
+      reviewFormArea.append(form);
+    }
+  }
+
+  const issueForm = makeFeedbackNode("form", "feedback-form");
+  const typeLabel = makeFeedbackNode("label", "", "Jenis laporan");
+  typeLabel.htmlFor = "issueCategory";
+  const category = makeFeedbackNode("select");
+  category.id = "issueCategory";
+  for (const [value, label] of [["bug","Bug / error"],["script","Script tidak berjalan"],["download","Masalah download"],["other","Lainnya"]]) {
+    const option = makeFeedbackNode("option", "", label);
+    option.value = value;
+    category.append(option);
+  }
+  const titleLabel = makeFeedbackNode("label", "", "Judul masalah");
+  titleLabel.htmlFor = "issueTitle";
+  const title = makeFeedbackNode("input");
+  title.id = "issueTitle";
+  title.maxLength = 120;
+  title.required = true;
+  title.placeholder = "Contoh: Script berhenti saat dijalankan";
+  const detailLabel = makeFeedbackNode("label", "", "Detail masalah");
+  detailLabel.htmlFor = "issueDescription";
+  const description = makeFeedbackNode("textarea");
+  description.id = "issueDescription";
+  description.maxLength = 3000;
+  description.required = true;
+  description.placeholder = "Tuliskan langkah yang dilakukan dan pesan error yang muncul. Jangan sertakan password atau token.";
+  const submitIssue = makeFeedbackNode("button", "button", "Kirim laporan");
+  submitIssue.type = "submit";
+  const issueStatus = makeFeedbackNode("p", "feedback-note", "");
+  issueForm.append(typeLabel, category, titleLabel, title, detailLabel, description, submitIssue, issueStatus);
+  issueForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    submitIssue.disabled = true;
+    issueStatus.textContent = "Mengirim laporan...";
+    const { error } = await supabase.from("issue_reports").insert({
+      product_id: product.id,
+      category: category.value,
+      title: title.value.trim(),
+      description: description.value.trim()
+    });
+    if (error) {
+      issueStatus.textContent = "Laporan gagal dikirim: " + error.message;
+      submitIssue.disabled = false;
+      return;
+    }
+    issueStatus.textContent = "Laporan berhasil dikirim. Admin akan memeriksanya.";
+    issueForm.reset();
+  });
+  issueFormArea.append(issueForm);
+}
+
 
 loadDetail();
