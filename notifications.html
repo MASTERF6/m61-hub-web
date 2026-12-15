@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b13"><title>Notifikasi — M61 Hub</title>
+<link rel="stylesheet" href="./css/style.css">
+<style>
+:root{color-scheme:dark;--line:rgba(159,171,211,.15);--muted:#9aa4bd}
+body{background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18),transparent 38rem),#090b13;color:#f4f6ff;font-family:Inter,system-ui,sans-serif}
+.top{border-bottom:1px solid var(--line)}.nav{width:min(900px,calc(100% - 36px));height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:900;text-decoration:none;color:white}.brand span{color:#a99aff}.nav a:last-child{color:#b8aaff;text-decoration:none;font-size:12px}
+.wrap{width:min(900px,calc(100% - 36px));margin:38px auto 70px}.muted{color:var(--muted);font-size:13px;line-height:1.7}.notice{border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#171d2e,#0e1320);padding:17px;margin-top:13px}.notice.unread{border-color:rgba(153,130,255,.48);background:linear-gradient(145deg,#211d3a,#111827)}.notice h2{font-size:16px;margin:0 0 7px}.notice p{font-size:13px;line-height:1.6;color:#b7c0d5}.notice small{color:#a99aff}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 13px;margin:8px 7px 0 0;border:0;border-radius:8px;background:linear-gradient(110deg,#8264ef,#527be9);color:white;font-weight:750;font-size:11px;cursor:pointer}
+</style></head>
+<body>
+<header class="top"><nav class="nav"><a class="brand" href="./index.html">M61<span>HUB</span></a><a href="./dashboard.html">Dashboard</a></nav></header>
+<main class="wrap"><div style="color:#a99aff;font-size:10px;font-weight:800;letter-spacing:.15em">ACCOUNT UPDATES</div><h1>Notifikasi</h1><p class="muted">Pemberitahuan pesanan dan masa akses produk.</p>
+<div id="notificationSummary" class="notice">Memuat notifikasi...</div>
+<div style="margin:15px 0"><button id="markAllRead" class="btn" type="button">Tandai semua dibaca</button><button id="refreshNotifications" class="btn" type="button">Muat ulang</button></div>
+<section id="notificationList"></section></main>
+<script type="module" src="./js/notifications.js"></script>
+</body></html>
