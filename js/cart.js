@@ -32,7 +32,7 @@ function render() {
     summary.hidden = true;
     const empty = document.createElement("p");
     empty.className = "muted";
-    empty.textContent = "Keranjang masih kosong. Tambahkan produk premium dari halaman detail produk.";
+    empty.textContent = "Keranjang masih kosong. Tambahkan produk Paid dari halaman detail produk.";
     list.append(empty);
     return;
   }
