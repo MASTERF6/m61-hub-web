@@ -226,3 +226,16 @@ initialize().catch(error=>{
   state.textContent = "Terjadi kesalahan saat memuat library. Coba muat ulang halaman.";
   history.textContent = "Riwayat pesanan tidak dapat dimuat.";
 });
+
+
+// Keep My Library and order history synchronized with server-side changes.
+const {data:{liveLibraryUser}}=await supabase.auth.getUser();
+if(liveLibraryUser){
+  let libraryReloading=false;
+  const reloadLibrary=async()=>{if(libraryReloading)return;libraryReloading=true;try{await initialize()}catch(e){console.warn("Live library refresh failed:",e)}finally{libraryReloading=false}};
+  const libraryChannel=supabase.channel("library-live:"+liveLibraryUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"orders",filter:"user_id=eq."+liveLibraryUser.id},reloadLibrary)
+    .on("postgres_changes",{event:"*",schema:"public",table:"product_entitlements",filter:"user_id=eq."+liveLibraryUser.id},reloadLibrary)
+    .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Library realtime:",status)});
+  window.addEventListener("beforeunload",()=>supabase.removeChannel(libraryChannel));
+}
