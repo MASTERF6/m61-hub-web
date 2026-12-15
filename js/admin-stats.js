@@ -160,6 +160,16 @@ async function loadStats(){
   updatedAt.textContent="Terakhir diperbarui: "+new Date().toLocaleString("id-ID");
   reloadButton.disabled=false;
 }
+let statsLoading = false;
+async function refreshStats() {
+  if (statsLoading || document.visibilityState === "hidden") return;
+  statsLoading = true;
+  try { await loadStats(); } catch (error) {
+    console.error("Admin statistics refresh failed:", error);
+    message.textContent = "Statistik gagal diperbarui.";
+    reloadButton.disabled = false;
+  } finally { statsLoading = false; }
+}
 reloadButton.addEventListener("click",()=>loadStats().catch(error=>{
   console.error("Admin statistics error:",error);
   message.textContent="Terjadi kesalahan saat memuat statistik.";
@@ -170,3 +180,11 @@ loadStats().catch(error=>{
   message.textContent="Terjadi kesalahan saat memuat statistik.";
   reloadButton.disabled=false;
 });
+
+const statsChannel = supabase.channel("admin-sales-stats")
+  .on("postgres_changes",{event:"*",schema:"public",table:"orders"},refreshStats)
+  .on("postgres_changes",{event:"*",schema:"public",table:"products"},refreshStats)
+  .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},refreshStats)
+  .subscribe();
+const statsPoll = window.setInterval(refreshStats,30000);
+window.addEventListener("beforeunload",()=>{window.clearInterval(statsPoll);supabase.removeChannel(statsChannel);});
