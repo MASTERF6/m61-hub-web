@@ -5,6 +5,62 @@ const panel = document.getElementById("detailPanel");
 const accessArea = document.getElementById("accessArea");
 const PRODUCT_FILES_BUCKET = "m61-product-files";
 
+
+let productStockTimer = null;
+let activeStockUrl = null;
+
+function getRobloxAssetId(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    if (host !== "roblox.com" && !host.endsWith(".roblox.com")) return null;
+    const match = url.pathname.match(/^\\/catalog\\/(\\d+)(?:\\/|$)/i);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshProductStock() {
+  const value = document.getElementById("productStockValue");
+  const note = document.getElementById("productStockNote");
+  const button = document.getElementById("productStockRefresh");
+  if (!activeStockUrl) return;
+  const assetId = getRobloxAssetId(activeStockUrl);
+  if (!assetId) {
+    value.textContent = "Link item tidak dikenali";
+    note.textContent = "Gunakan URL katalog Roblox dengan format roblox.com/catalog/ID.";
+    return;
+  }
+  button.disabled = true;
+  value.textContent = "Memeriksa stok...";
+  note.textContent = "Mengambil data terbaru dari Roblox.";
+  try {
+    const response = await fetch("https://catalog.roblox.com/v1/catalog/items/" + encodeURIComponent(assetId) + "/details?itemType=Asset", {
+      method: "GET", headers: { Accept: "application/json" }, cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Roblox API HTTP " + response.status);
+    const data = await response.json();
+    const total = Number(data.totalQuantity);
+    const remaining = Number(data.unitsAvailableForConsumption);
+    if (!Number.isFinite(total) || !Number.isFinite(remaining) || total < 0 || remaining < 0) {
+      value.textContent = "Stok tidak tersedia";
+      note.textContent = "Roblox tidak memberikan data quantity. Item mungkin bukan Limited atau stoknya tidak dipublikasikan.";
+      return;
+    }
+    const number = new Intl.NumberFormat("id-ID");
+    value.textContent = number.format(remaining) + " / " + number.format(total);
+    note.textContent = "Quantity Left / Total Quantity · Diperbarui " + new Date().toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"});
+  } catch (error) {
+    console.warn("Product stock check failed:", error);
+    value.textContent = "Stok gagal dimuat";
+    note.textContent = "API Roblox gagal diakses atau dibatasi browser. Tombol Lihat Item tetap dapat digunakan.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function formatCategory(value) {
   const labels = {
     utility: "Utility",
@@ -81,6 +137,18 @@ async function loadDetail() {
       externalLinks.append(link);
     }
     externalLinks.hidden = linkItems.length === 0;
+
+    const stockPanel = document.getElementById("productStockPanel");
+    activeStockUrl = product.category === "ugc" ? product.item_url : null;
+    stockPanel.hidden = !activeStockUrl;
+    if (productStockTimer) window.clearInterval(productStockTimer);
+    if (activeStockUrl) {
+      document.getElementById("productStockRefresh").onclick = refreshProductStock;
+      await refreshProductStock();
+      productStockTimer = window.setInterval(() => {
+        if (document.visibilityState === "visible") refreshProductStock();
+      }, 60000);
+    }
 
     accessArea.replaceChildren();
     await renderFavoriteButton(product);
