@@ -72,7 +72,7 @@ function createProductCard(product) {
   const category = document.createElement("span");
   category.textContent = formatCategory(product.category);
   const access = document.createElement("span");
-  access.textContent = product.access_type === "free" ? "Free access" : "Premium access";
+  access.textContent = product.access_type === "free" ? "Free access" : "Paid access";
   meta.append(category, access);
 
   const title = document.createElement("h2");
