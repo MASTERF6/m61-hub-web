@@ -76,6 +76,19 @@ function renderOrderHistory() {
       line.append(node("strong","",order.products?.title || "Produk"));
       line.append(node("div","muted",price(order.amount_idr)));
       line.append(node("div","status","" + statusLabel(order.status)));
+      const timeline = node("div","order-timeline");
+      timeline.style.cssText = "display:grid;gap:7px;margin:12px 0;padding:12px;border:1px solid rgba(159,171,211,.13);border-radius:10px;background:#090e19";
+      const steps = [
+        {label:"Pesanan dibuat",time:order.created_at,done:true},
+        {label:"Bukti pembayaran diunggah",time:order.payment_proof_uploaded_at,done:Boolean(order.payment_proof_uploaded_at)},
+        {label:order.status === "rejected" ? "Pesanan ditolak" : "Pembayaran diverifikasi",time:order.reviewed_at,done:order.status === "approved" || order.status === "rejected"}
+      ];
+      for (const step of steps) {
+        const row = node("div","", (step.done ? "● " : "○ ") + step.label + (step.time ? " · " + new Date(step.time).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}) : ""));
+        row.style.cssText = "font-size:11px;line-height:1.6;color:" + (step.done ? "#c7b8ff" : "#78839c");
+        timeline.append(row);
+      }
+      line.append(timeline);
       if (order.status === "pending") {
         line.append(node("p","muted","Pesanan menunggu pemeriksaan pembayaran oleh admin."));
         if (order.payment_proof_url) {
@@ -244,7 +257,7 @@ async function initialize() {
 
   const {data:orders,error:orderError} = await supabase
     .from("orders")
-    .select("id,cart_group_id,amount_idr,status,created_at,products(title),payment_proofs(storage_path,uploaded_at)")
+    .select("id,cart_group_id,amount_idr,status,created_at,reviewed_at,products(title),payment_proofs(storage_path,uploaded_at)")
     .order("created_at",{ascending:false});
   if (orderError) {
     orderSummary.textContent = "Riwayat pesanan gagal dimuat.";
@@ -255,7 +268,7 @@ async function initialize() {
     const proof = Array.isArray(order.payment_proofs) ? order.payment_proofs[0] : order.payment_proofs;
     if (!proof?.storage_path) return order;
     const {data:signed,error:signedError}=await supabase.storage.from(PAYMENT_PROOF_BUCKET).createSignedUrl(proof.storage_path,3600);
-    return {...order,payment_proof_url:signedError?null:signed?.signedUrl||null};
+    return {...order,payment_proof_uploaded_at:proof.uploaded_at,payment_proof_url:signedError?null:signed?.signedUrl||null};
   }));
   renderOrderHistory();
 }
