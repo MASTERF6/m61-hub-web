@@ -43,7 +43,7 @@ async function loadDetail() {
   try {
     const { data: product, error } = await supabase
       .from("products")
-      .select("id, slug, title, description, short_description, category, access_type, price_idr, status")
+      .select("id, slug, title, description, short_description, category, access_type, price_idr, game_url, item_url, status")
       .eq("slug", slug)
       .eq("status", "published")
       .maybeSingle();
@@ -64,6 +64,23 @@ async function loadDetail() {
     const price = document.getElementById("productPrice");
     price.textContent = formatPrice(product);
     price.className = "price " + (product.access_type === "free" ? "free" : "premium");
+
+    const externalLinks = document.getElementById("productExternalLinks");
+    externalLinks.replaceChildren();
+    const linkItems = [
+      ["Link Game", product.game_url],
+      ["Link Item", product.item_url]
+    ].filter(([, url]) => url);
+    for (const [label, url] of linkItems) {
+      const link = document.createElement("a");
+      link.className = "button";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = label + " ↗";
+      externalLinks.append(link);
+    }
+    externalLinks.hidden = linkItems.length === 0;
 
     accessArea.replaceChildren();
     await renderFavoriteButton(product);
