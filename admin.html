@@ -93,6 +93,36 @@
       .wrap>#pageMessage,.wrap>.layout,.wrap>#ordersSection,.wrap>#usersSection,.wrap>#issuesSection,.wrap>#reviewsSection{grid-column:auto;grid-row:auto}
     }
 
+  
+    /* Final mobile usability pass */
+    @media(max-width:760px){
+      html,body{max-width:100%;overflow-x:hidden}
+      .nav{gap:10px}
+      .navlinks{max-width:72vw;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+      .navlinks::-webkit-scrollbar{display:none}
+      .admin-shortcuts{scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+      .admin-shortcuts a{min-height:42px;display:inline-flex;align-items:center;scroll-snap-align:start}
+      .top-actions{grid-template-columns:1fr 1fr}
+      .top-actions .btn,.actions .btn,.order-actions .btn{min-height:48px;font-size:13px}
+      .field label{font-size:12px}
+      .field input,.field select,.field textarea{width:100%;max-width:100%;border-radius:10px}
+      .field input[type=file]{font-size:13px;padding:10px}
+      .panel{overflow:hidden}
+      .product-row{min-height:62px}
+      .order-card,.panel{overflow-wrap:anywhere}
+      #adminStatsGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      #ordersSection,#usersSection,#issuesSection,#reviewsSection,#statsSection{scroll-margin-top:72px}
+    }
+    @media(max-width:390px){
+      .navlinks{max-width:64vw}
+      .top-actions{grid-template-columns:1fr}
+      .product-list{grid-template-columns:1fr}
+      .field-grid{grid-template-columns:1fr}
+      .field.full{grid-column:auto}
+      .order-actions{grid-template-columns:1fr}
+      #adminStatsGrid{grid-template-columns:1fr!important}
+    }
+
   </style>
 </head>
 <body>
