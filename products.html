@@ -42,6 +42,16 @@
     .card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#a99aff;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
     .card-info h2{margin:9px 0 7px;color:#f6f7ff;font-size:17px;line-height:1.35;font-weight:900;overflow-wrap:anywhere}
     .card-info p{margin:0;color:#b8c2d8;font-size:12px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:59px}
+    .ugc-stock{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:9px 11px;border:1px solid #55d6a52b;border-radius:10px;background:#20b77b0c;color:#b9c8d9;font-size:11px}
+    .ugc-stock strong{color:#7be3b7;font-size:12px;font-variant-numeric:tabular-nums}
+    .ugc-stock small{color:#91a0b9;font-size:10px}
+    .ugc-stock.loading strong{color:#c6b8ff}
+    .ugc-stock.unavailable strong{color:#f1bd83}
+    .quick-view-stock{margin:5px 0 9px;padding:12px 14px;border:1px solid #55d6a52b;border-radius:12px;background:#20b77b0c}
+    .quick-view-stock[hidden]{display:none!important}
+    .quick-view-stock-label{color:#9eacc5;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .quick-view-stock-value{margin-top:4px;color:#7be3b7;font-size:22px;font-weight:950;font-variant-numeric:tabular-nums}
+    .quick-view-stock-note{margin-top:3px;color:#91a0b9;font-size:10px}
     .card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
     .card-price{font-size:13px;font-weight:900;color:#d4caff}
     .card-open{font-size:11px;font-weight:850;color:#aebfff}
@@ -121,6 +131,11 @@
             <video id="quickViewShowcaseVideo" controls playsinline preload="metadata"></video>
           </div>
           <div id="quickViewLinks" class="quick-view-links"></div>
+          <div id="quickViewStock" class="quick-view-stock" hidden>
+            <div class="quick-view-stock-label">Roblox Limited Stock</div>
+            <div id="quickViewStockValue" class="quick-view-stock-value">Memuat...</div>
+            <div id="quickViewStockNote" class="quick-view-stock-note">Memeriksa data dari Roblox...</div>
+          </div>
           <details class="quick-view-description-wrap">
             <summary>Baca deskripsi lengkap</summary>
             <p id="quickViewDescription" class="quick-view-description"></p>
@@ -137,6 +152,6 @@
     </div>
   </section>
   <footer>© 2026 M61 Hub. Built for the community.</footer>
-  <script type="module" src="./js/products.js?v=20261215-showcase1"></script>
+  <script type="module" src="./js/products.js?v=20261215-ugc-stock1"></script>
 </body>
 </html>
