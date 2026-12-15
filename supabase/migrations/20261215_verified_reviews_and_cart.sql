@@ -18,6 +18,8 @@ FOR INSERT
 TO authenticated
 WITH CHECK (
   user_id = (SELECT auth.uid())
+  AND admin_reply IS NULL
+  AND replied_at IS NULL
   AND EXISTS (
     SELECT 1
     FROM public.orders AS o
@@ -121,7 +123,7 @@ BEGIN
     RAISE EXCEPTION 'Keranjang berisi produk duplikat atau tidak valid.';
   END IF;
 
-  SELECT pg_catalog.count(*), pg_catalog.coalesce(pg_catalog.sum(p.price_idr), 0)
+  SELECT pg_catalog.count(*), COALESCE(pg_catalog.sum(p.price_idr), 0)
   INTO v_count, v_total
   FROM public.products AS p
   WHERE p.id = ANY(p_product_ids)
