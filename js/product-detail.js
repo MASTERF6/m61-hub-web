@@ -35,27 +35,28 @@ async function refreshProductStock() {
   }
   button.disabled = true;
   value.textContent = "Memeriksa stok...";
-  note.textContent = "Mengambil data terbaru dari Roblox.";
+  note.textContent = "Mengambil data terbaru dari Roblox melalui server M61 Hub.";
   try {
-    const response = await fetch("https://catalog.roblox.com/v1/catalog/items/" + encodeURIComponent(assetId) + "/details?itemType=Asset", {
-      method: "GET", headers: { Accept: "application/json" }, cache: "no-store"
+    const { data, error } = await supabase.functions.invoke("roblox-stock", {
+      body: { itemId: assetId }
     });
-    if (!response.ok) throw new Error("Roblox API HTTP " + response.status);
-    const data = await response.json();
-    const total = Number(data.totalQuantity);
-    const remaining = Number(data.unitsAvailableForConsumption);
-    if (!Number.isFinite(total) || !Number.isFinite(remaining) || total < 0 || remaining < 0) {
+    if (error) throw error;
+    if (!data || data.ok !== true) {
+      throw new Error(data?.error || "Data stok tidak tersedia.");
+    }
+    if (data.remaining === null || data.total === null) {
       value.textContent = "Stok tidak tersedia";
-      note.textContent = "Roblox tidak memberikan data quantity. Item mungkin bukan Limited atau stoknya tidak dipublikasikan.";
+      note.textContent = "Roblox tidak menyediakan quantity untuk item ini. Item mungkin bukan Limited atau stoknya tidak dipublikasikan.";
       return;
     }
     const number = new Intl.NumberFormat("id-ID");
-    value.textContent = number.format(remaining) + " / " + number.format(total);
-    note.textContent = "Quantity Left / Total Quantity · Diperbarui " + new Date().toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"});
+    value.textContent = number.format(data.remaining) + " / " + number.format(data.total);
+    note.textContent = "Quantity Left / Total Quantity · Diperbarui " +
+      new Date().toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"});
   } catch (error) {
     console.warn("Product stock check failed:", error);
     value.textContent = "Stok gagal dimuat";
-    note.textContent = "API Roblox gagal diakses atau dibatasi browser. Tombol Lihat Item tetap dapat digunakan.";
+    note.textContent = "Server pemantau stok belum aktif atau Roblox sedang membatasi permintaan. Coba lagi beberapa saat.";
   } finally {
     button.disabled = false;
   }
