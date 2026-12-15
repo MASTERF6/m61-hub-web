@@ -11,6 +11,9 @@ const applyCouponButton = document.getElementById("applyCouponButton");
 const couponStatus = document.getElementById("couponStatus");
 const checkoutButton = document.getElementById("checkoutButton");
 const statusNode = document.getElementById("cartStatus");
+const successPanel = document.getElementById("checkoutSuccess");
+const successDetails = document.getElementById("checkoutSuccessDetails");
+const successWhatsApp = document.getElementById("checkoutWhatsApp");
 
 function readCart() {
   try {
@@ -121,6 +124,8 @@ checkoutButton.addEventListener("click", async () => {
     window.location.href = "./login.html?redirect=" + encodeURIComponent("./cart.html");
     return;
   }
+  // Open a temporary tab directly from the click so the WhatsApp handoff is not blocked.
+  const waWindow = window.open("about:blank", "_blank");
   checkoutButton.disabled = true;
   checkoutButton.textContent = "Membuat checkout...";
   statusNode.textContent = "";
@@ -129,6 +134,7 @@ checkoutButton.addEventListener("click", async () => {
     p_coupon_code: appliedCoupon || null
   });
   if (error) {
+    if (waWindow) waWindow.close();
     statusNode.textContent = "Checkout gagal: " + error.message;
     checkoutButton.disabled = false;
     checkoutButton.textContent = "Checkout semua produk";
@@ -146,13 +152,16 @@ checkoutButton.addEventListener("click", async () => {
     "Total: " + money(data.total_idr),
     "Mohon arahan pembayaran. Terima kasih."
   ].join("\n");
-  const wa = document.createElement("a");
-  wa.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
-  wa.target = "_blank";
-  wa.rel = "noopener noreferrer";
-  wa.className = "primary";
-  wa.textContent = "Lanjutkan konfirmasi WhatsApp";
-  statusNode.replaceChildren(document.createTextNode("Checkout berhasil dibuat. "), wa);
+  const waUrl = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+  successDetails.textContent = "Checkout " + data.cart_group_id + " berhasil dibuat dengan " + data.item_count + " produk. Total " + money(data.total_idr) + ". Pesanan tersimpan dan bisa dipantau di My Library.";
+  successWhatsApp.href = waUrl;
+  successPanel.hidden = false;
+  if (waWindow) {
+    waWindow.location.href = waUrl;
+  } else {
+    statusNode.textContent = "Checkout berhasil dibuat. Gunakan tombol WhatsApp di bawah untuk mengirim konfirmasi pembayaran.";
+  }
+  successPanel.scrollIntoView({behavior:"smooth",block:"start"});
   cartIds = [];
   products = [];
   appliedCoupon = "";
