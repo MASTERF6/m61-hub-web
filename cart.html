@@ -30,7 +30,17 @@
     <p class="muted">Periksa produk premium yang ingin kamu pesan dalam satu checkout.</p>
     <div id="cartList" class="cart-list"></div>
     <section id="summary" class="summary" hidden>
-      <div class="total"><span>Total</span><strong id="cartTotal">Rp0</strong></div>
+      <div class="total"><span>Subtotal</span><strong id="cartSubtotal">Rp0</strong></div>
+      <div class="field" style="margin:14px 0">
+        <label for="couponCode" class="muted">Kode voucher</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="couponCode" type="text" maxlength="40" placeholder="Masukkan kode voucher" style="flex:1;min-width:180px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#090e19;color:#fff;text-transform:uppercase">
+          <button id="applyCouponButton" class="primary" type="button">Gunakan</button>
+        </div>
+        <p id="couponStatus" class="status" role="status"></p>
+      </div>
+      <div class="total"><span>Diskon</span><strong id="cartDiscount">Rp0</strong></div>
+      <div class="total"><span>Total pembayaran</span><strong id="cartTotal">Rp0</strong></div>
       <p class="muted">Pesanan dibuat sebagai satu grup. Pembayaran tetap dikonfirmasi secara manual melalui WhatsApp dan akses baru diberikan setelah admin memverifikasi pembayaran.</p>
       <button id="checkoutButton" class="primary">Checkout semua produk</button>
       <p id="cartStatus" class="status" role="status"></p>
