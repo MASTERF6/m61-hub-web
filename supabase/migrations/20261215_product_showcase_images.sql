@@ -10,7 +10,7 @@ create index if not exists product_showcase_images_product_order_idx on public.p
 alter table public.product_showcase_images enable row level security;
 drop policy if exists "Public can view published product showcase images" on public.product_showcase_images;
 create policy "Public can view published product showcase images" on public.product_showcase_images for select to anon,authenticated
-using (exists(select 1 from public.products p where p.id=product_id and p.status='published'));
+using (exists(select 1 from public.products p where p.id=product_showcase_images.product_id and p.status='published'));
 drop policy if exists "Admins manage product showcase images" on public.product_showcase_images;
 create policy "Admins manage product showcase images" on public.product_showcase_images for all to authenticated
 using(public.is_admin()) with check(public.is_admin());
