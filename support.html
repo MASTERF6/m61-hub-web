@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b13"><title>Tiket Bantuan — M61 Hub</title>
+<link rel="stylesheet" href="./css/style.css">
+<style>
+:root{color-scheme:dark;--line:rgba(159,171,211,.15);--muted:#9aa4bd}
+body{margin:0;background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18),transparent 38rem),#090b13;color:#f4f6ff;font-family:Inter,system-ui,sans-serif}
+.top{border-bottom:1px solid var(--line)}.nav{width:min(1000px,calc(100% - 36px));height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:900;color:white;text-decoration:none}.brand span{color:#a99aff}.nav a:last-child{color:#b8aaff;text-decoration:none;font-size:12px}
+.wrap{width:min(1000px,calc(100% - 36px));margin:36px auto 70px}.muted{color:var(--muted);font-size:13px;line-height:1.7}.grid{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.4fr);gap:16px;align-items:start}.panel,.ticket{border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#171d2e,#0e1320);padding:18px;margin-top:14px;min-width:0}.panel h2{font-size:16px;margin:0 0 14px}.field{margin:12px 0}.field label{display:block;font-size:12px;color:#b8c1d7;font-weight:700;margin-bottom:7px}.field input,.field select,.field textarea{width:100%;box-sizing:border-box;min-height:42px;padding:11px;border:1px solid #303b53;border-radius:9px;background:#090e19;color:#f4f6ff;font:inherit;font-size:12px}.field textarea{min-height:115px;resize:vertical;line-height:1.6}.btn{min-height:39px;padding:0 14px;border:0;border-radius:8px;background:linear-gradient(110deg,#8264ef,#527be9);color:white;font-weight:750;font-size:11px;cursor:pointer}.btn:disabled{opacity:.5}.ticketrow{width:100%;text-align:left;background:#0b101c;border:1px solid var(--line);border-radius:10px;padding:12px;color:white;margin:7px 0;cursor:pointer}.ticketrow.active{border-color:#9274ff}.ticketrow strong{display:block;font-size:12px}.ticketrow small{color:var(--muted)}.status{font-size:10px;color:#c7b8ff;text-transform:uppercase}.messages{display:grid;gap:10px;margin:14px 0;max-height:460px;overflow:auto}.bubble{padding:12px;border-radius:10px;background:#0b101c;border:1px solid var(--line);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.admin{background:#211d3a;border-color:#55458f}.bubble small{display:block;color:#a99aff;margin-bottom:6px}.message{font-size:12px;line-height:1.6;margin-top:10px}.error{color:#ffabb9}.success{color:#a5efc8}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.nav{height:auto;min-height:66px}}
+</style></head>
+<body>
+<header class="top"><nav class="nav"><a class="brand" href="./index.html">M61<span>HUB</span></a><a href="./help.html">Pusat Bantuan</a></nav></header>
+<main class="wrap"><div class="eyebrow">M61 HUB SUPPORT</div><h1>Tiket Bantuan</h1><p class="muted">Kirim pertanyaan atau laporan kepada admin dan pantau balasannya di halaman ini.</p>
+<div class="grid">
+<section class="panel"><h2>Buat tiket baru</h2>
+<form id="ticketForm">
+<div class="field"><label for="ticketSubject">Subjek</label><input id="ticketSubject" maxlength="140" minlength="5" required placeholder="Contoh: Pesanan belum disetujui"></div>
+<div class="field"><label for="ticketCategory">Kategori</label><select id="ticketCategory"><option value="account">Akun</option><option value="payment">Pembayaran</option><option value="product_access">Akses Produk</option><option value="voucher">Voucher</option><option value="technical">Masalah Teknis</option><option value="general">Lainnya</option></select></div>
+<div class="field"><label for="ticketMessage">Pesan</label><textarea id="ticketMessage" minlength="1" maxlength="5000" required placeholder="Jelaskan masalah atau pertanyaanmu..."></textarea></div>
+<button class="btn" id="createTicketButton" type="submit">Kirim Tiket</button><div id="formMessage" class="message" role="status"></div>
+</form></section>
+<section><div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Tiket Saya</h2><button class="btn" id="refreshTickets" type="button">Muat ulang</button></div><div id="ticketList" class="muted">Memuat tiket...</div></div>
+<div class="panel" id="conversationPanel"><h2 id="conversationTitle">Percakapan</h2><div id="conversationMeta" class="muted">Pilih tiket untuk melihat percakapan.</div><div id="messages" class="messages"></div><form id="replyForm" hidden><div class="field"><label for="replyMessage">Balasan</label><textarea id="replyMessage" maxlength="5000" required placeholder="Tulis pesan lanjutan..."></textarea></div><button class="btn" id="sendReplyButton" type="submit">Kirim Balasan</button><div id="replyStatus" class="message" role="status"></div></form></div></section>
+</div></main>
+<script type="module" src="./js/support.js?v=20261215-ticket-system"></script>
+</body></html>
