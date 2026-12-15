@@ -45,16 +45,37 @@ async function refreshProductStock() {
       throw new Error(data?.error || "Data stok tidak tersedia.");
     }
     if (data.remaining === null || data.total === null) {
-      value.textContent = "Stok tidak tersedia";
-      note.textContent = "Roblox tidak menyediakan quantity untuk item ini. Item mungkin bukan Limited atau stoknya tidak dipublikasikan.";
+      const panel = document.getElementById("productStockPanel");
+      panel.classList.remove("in-stock", "low-stock", "sold-out", "off-sale");
+      panel.classList.add("unavailable");
+      value.textContent = "Data stok tidak tersedia";
+      note.textContent = "Roblox tidak menyediakan jumlah stok untuk item ini.";
       return;
     }
     const number = new Intl.NumberFormat("id-ID");
-    value.textContent = number.format(data.remaining) + " / " + number.format(data.total);
-    note.textContent = "Quantity Left / Total Quantity · Diperbarui " +
+    const remaining = Number(data.remaining);
+    const total = Number(data.total);
+    const panel = document.getElementById("productStockPanel");
+    panel.classList.remove("unavailable", "in-stock", "low-stock", "sold-out", "off-sale");
+    let stockLabel = "STOK TERSEDIA";
+    if (remaining <= 0) {
+      stockLabel = "STOK HABIS";
+      panel.classList.add("sold-out");
+    } else if (data.isOffSale) {
+      stockLabel = "OFF-SALE";
+      panel.classList.add("off-sale");
+    } else if (remaining <= Math.max(10, Math.ceil(total * 0.05))) {
+      stockLabel = "STOK MENIPIS";
+      panel.classList.add("low-stock");
+    } else {
+      panel.classList.add("in-stock");
+    }
+    value.textContent = number.format(remaining) + " / " + number.format(total);
+    note.textContent = stockLabel + " · Quantity Left / Total Quantity · Diperbarui " +
       (data.checkedAt ? new Date(data.checkedAt).toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"}) : new Date().toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"}));
   } catch (error) {
     console.warn("Product stock check failed:", error);
+    document.getElementById("productStockPanel").classList.add("unavailable");
     value.textContent = "Stok gagal dimuat";
     note.textContent = "Server pemantau stok belum aktif atau Roblox sedang membatasi permintaan. Coba lagi beberapa saat.";
   } finally {
