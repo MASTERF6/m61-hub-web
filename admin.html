@@ -111,6 +111,7 @@
       <a href="#usersSection">Akun</a>
       <a href="#issuesSection">Laporan</a>
       <a href="#reviewsSection">Review</a>
+      <a href="#statsSection">Statistik</a>
       <a href="./admin-vouchers.html">Voucher</a>
     </nav>
     <div id="pageMessage" class="message" role="status"></div>
@@ -191,7 +192,18 @@
       <div id="reviewsAdminMessage" class="muted" role="status">Memuat review...</div>
       <div id="reviewsAdminList" style="display:grid;gap:10px;margin-top:12px"></div>
     </section>
+  <section class="panel" id="statsSection" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div><h2 style="margin-bottom:5px">Statistik M61 Hub</h2><p class="muted">Ringkasan data marketplace berdasarkan database.</p></div>
+        <button class="btn" id="reloadStatsButton" type="button">Muat ulang statistik</button>
+      </div>
+      <div id="statsMessage" class="muted" role="status" style="margin:12px 0">Memuat statistik...</div>
+      <div id="adminStatsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
+      <div style="margin-top:18px"><h2>Produk terlaris</h2><div id="topProductsList" style="display:grid;gap:8px"></div></div>
+      <p class="hint" id="statsUpdatedAt"></p>
+    </section>
   </main>
   <script type="module" src="./js/admin.js"></script>
+  <script type="module" src="./js/admin-stats.js"></script>
 </body>
 </html>
