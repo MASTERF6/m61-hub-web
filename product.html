@@ -31,7 +31,12 @@
     .stock-panel.unavailable{border-color:#e9b44b77;background:#e9b44b12}
     footer{padding:24px;text-align:center;color:#758099;font-size:11px;border-top:1px solid var(--line)}
   
+    #productExternalLinks{display:flex;align-items:center;gap:12px!important;flex-wrap:wrap}
+    #productExternalLinks .button{margin-top:0;min-height:38px;padding:0 13px;font-size:11px;border-radius:8px}
     @media(max-width:600px){
+      #productExternalLinks{gap:12px!important}
+      #productExternalLinks .button{min-height:36px;padding:0 11px;font-size:10px;flex:0 1 auto}
+
       html,body{max-width:100%;overflow-x:hidden}
       .stock-panel{padding:13px;border-radius:12px}
       .stock-value{font-size:clamp(21px,7vw,27px);overflow-wrap:anywhere}
