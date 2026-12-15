@@ -4,6 +4,11 @@ const STORAGE_KEY = "m61hub_cart_v1";
 const list = document.getElementById("cartList");
 const summary = document.getElementById("summary");
 const totalNode = document.getElementById("cartTotal");
+const subtotalNode = document.getElementById("cartSubtotal");
+const discountNode = document.getElementById("cartDiscount");
+const couponInput = document.getElementById("couponCode");
+const applyCouponButton = document.getElementById("applyCouponButton");
+const couponStatus = document.getElementById("couponStatus");
 const checkoutButton = document.getElementById("checkoutButton");
 const statusNode = document.getElementById("cartStatus");
 
@@ -19,6 +24,7 @@ function money(value) {
 }
 let cartIds = readCart();
 let products = [];
+let appliedCoupon = "";
 
 function render() {
   list.replaceChildren();
@@ -50,14 +56,47 @@ function render() {
       cartIds = cartIds.filter(id => id !== product.id);
       saveCart(cartIds);
       products = products.filter(item => item.id !== product.id);
+      appliedCoupon = "";
+      couponInput.value = "";
+      couponStatus.textContent = "Keranjang berubah. Terapkan ulang voucher jika diperlukan.";
       render();
     });
     card.append(info, remove);
     list.append(card);
   }
-  totalNode.textContent = money(total);
+  subtotalNode.textContent = money(total);
+  discountNode.textContent = appliedCoupon ? "Diskon dihitung saat checkout" : money(0);
+  totalNode.textContent = appliedCoupon ? "Dihitung saat checkout" : money(total);
   summary.hidden = false;
 }
+
+applyCouponButton.addEventListener("click", async () => {
+  const code = couponInput.value.trim().toUpperCase();
+  if (!code) {
+    appliedCoupon = "";
+    couponStatus.textContent = "Masukkan kode voucher terlebih dahulu.";
+    render();
+    return;
+  }
+  if (!products.length) return;
+  applyCouponButton.disabled = true;
+  couponStatus.textContent = "Memeriksa kode voucher...";
+  const {data, error} = await supabase.rpc("preview_cart_coupon", {
+    p_product_ids: products.map(p => p.id),
+    p_coupon_code: code
+  });
+  applyCouponButton.disabled = false;
+  if (error) {
+    appliedCoupon = "";
+    couponStatus.textContent = "Voucher tidak dapat digunakan: " + error.message;
+    render();
+    return;
+  }
+  appliedCoupon = code;
+  couponStatus.textContent = "Voucher valid! Diskon " + money(data.discount_idr) + " · Total " + money(data.total_after_discount_idr);
+  discountNode.textContent = "−" + money(data.discount_idr);
+  totalNode.textContent = money(data.total_after_discount_idr);
+});
 
 async function loadCart() {
   if (!cartIds.length) { render(); return; }
@@ -85,8 +124,9 @@ checkoutButton.addEventListener("click", async () => {
   checkoutButton.disabled = true;
   checkoutButton.textContent = "Membuat checkout...";
   statusNode.textContent = "";
-  const {data, error} = await supabase.rpc("create_premium_cart_orders", {
-    p_product_ids: products.map(p => p.id)
+  const {data, error} = await supabase.rpc("create_premium_cart_orders_with_coupon", {
+    p_product_ids: products.map(p => p.id),
+    p_coupon_code: appliedCoupon || null
   });
   if (error) {
     statusNode.textContent = "Checkout gagal: " + error.message;
@@ -100,6 +140,9 @@ checkoutButton.addEventListener("click", async () => {
     "Checkout Group ID: " + data.cart_group_id,
     "Jumlah produk: " + data.item_count,
     "Order IDs: " + (data.order_ids || []).join(", "),
+    "Subtotal: " + money(data.subtotal_idr),
+    "Diskon voucher: " + money(data.discount_idr),
+    "Kode voucher: " + (data.coupon_code || "Tidak ada"),
     "Total: " + money(data.total_idr),
     "Mohon arahan pembayaran. Terima kasih."
   ].join("\n");
@@ -112,6 +155,8 @@ checkoutButton.addEventListener("click", async () => {
   statusNode.replaceChildren(document.createTextNode("Checkout berhasil dibuat. "), wa);
   cartIds = [];
   products = [];
+  appliedCoupon = "";
+  couponInput.value = "";
   saveCart(cartIds);
   render();
   checkoutButton.disabled = false;
