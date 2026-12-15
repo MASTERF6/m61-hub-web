@@ -17,8 +17,12 @@ Deno.serve(async (req) => {
       ok: false, error: upstream.status === 429 ? "Roblox rate limit" : `Roblox API returned HTTP ${upstream.status}`,
     }, { status: upstream.status === 429 ? 429 : 502, headers: corsHeaders });
     const item = await upstream.json();
-    const total = Number.isFinite(Number(item?.totalQuantity)) ? Number(item.totalQuantity) : null;
-    const remaining = Number.isFinite(Number(item?.unitsAvailableForConsumption)) ? Number(item.unitsAvailableForConsumption) : null;
+    const totalValue = item?.totalQuantity;
+    const remainingValue = item?.unitsAvailableForConsumption;
+    const total = totalValue !== null && totalValue !== undefined && Number.isFinite(Number(totalValue))
+      ? Number(totalValue) : null;
+    const remaining = remainingValue !== null && remainingValue !== undefined && Number.isFinite(Number(remainingValue))
+      ? Number(remainingValue) : null;
     const isOffSale = Boolean(item?.isOffSale);
     const checkedAt = new Date().toISOString();
     if (total !== null && remaining !== null) {
