@@ -200,7 +200,7 @@ function openQuickView(product) {
     quickViewStock
   );
   quickViewVisual.replaceChildren();
-  const coverUrl = safeCoverUrl(product.cover_url);
+  const coverUrl = safeCoverUrl(product.cover_url || product.item_image_url);
   if (coverUrl) {
     const image = document.createElement("img");
     image.src = coverUrl;
@@ -378,7 +378,7 @@ async function loadProducts() {
   try {
     const { data, error } = await supabase
       .from("products")
-      .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, created_at")
+      .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, item_image_url, game_url, item_url, showcase_video_url, created_at")
       .eq("status", "published")
       .order("created_at", { ascending: false });
 
