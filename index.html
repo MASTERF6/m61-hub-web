@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b13">
-  <meta name="description" content="M61 Hub — marketplace script dan digital tools. Temukan koleksi gratis dan premium dari M61.">
+  <meta name="description" content="M61 Hub — marketplace script dan digital tools. Temukan koleksi gratis dan Paid dari M61.">
   <title>M61 Hub — Digital Script Marketplace</title>
   <link rel="stylesheet" href="./css/style.css">
   <style>
@@ -238,7 +238,7 @@
           </div>
           <div class="showcase-stats">
             <div class="stat"><strong>FREE</strong><span>Open products</span></div>
-            <div class="stat"><strong>PRO</strong><span>Premium access</span></div>
+            <div class="stat"><strong>PRO</strong><span>Paid access</span></div>
             <div class="stat"><strong>M61</strong><span>Curated hub</span></div>
           </div>
         </div>
@@ -247,7 +247,7 @@
 
     <section class="trust-strip" aria-label="Keunggulan M61 Hub">
       <div class="trust-item"><span class="trust-icon">⌕</span><div><strong>Easy to discover</strong><small>Temukan produk dengan cepat</small></div></div>
-      <div class="trust-item"><span class="trust-icon">⌘</span><div><strong>Free & premium</strong><small>Pilihan akses sesuai produk</small></div></div>
+      <div class="trust-item"><span class="trust-icon">⌘</span><div><strong>Free & Paid</strong><small>Pilihan akses sesuai produk</small></div></div>
       <div class="trust-item"><span class="trust-icon">◈</span><div><strong>Made for creators</strong><small>Koleksi tools dalam satu hub</small></div></div>
     </section>
 
@@ -269,7 +269,7 @@
         <select class="filter-select" id="typeFilter" aria-label="Filter tipe produk">
           <option value="all">All products</option>
           <option value="free">Free</option>
-          <option value="premium">Premium</option>
+          <option value="premium">Paid</option>
         </select>
       </div>
       <div class="category-row" aria-label="Filter kategori">
@@ -391,7 +391,7 @@
 
       const badge = document.createElement("span");
       badge.className = "product-badge" + (product.access_type === "premium" ? " premium" : "");
-      badge.textContent = product.access_type === "free" ? "FREE" : "PREMIUM";
+      badge.textContent = product.access_type === "free" ? "FREE" : "PAID";
       art.append(badge);
 
       const body = document.createElement("div");
@@ -402,7 +402,7 @@
       const category = document.createElement("span");
       category.textContent = formatCategory(product.category);
       const access = document.createElement("span");
-      access.textContent = product.access_type === "free" ? "Free access" : "Premium access";
+      access.textContent = product.access_type === "free" ? "Free access" : "Paid access";
       meta.append(category, access);
 
       const title = document.createElement("h3");
