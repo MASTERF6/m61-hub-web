@@ -986,13 +986,49 @@ initialize().then(async () => {
 
 
 
-// Live admin order queue updates.
+// Live admin order queue updates with polling fallback.
 const {data:{liveAdminUser}}=await supabase.auth.getUser();
 if(liveAdminUser && ordersList && !document.querySelector(".dashboard-container")){
   let adminOrderReloading=false;
-  const reloadAdminOrders=async()=>{if(adminOrderReloading)return;adminOrderReloading=true;try{await loadOrders()}catch(e){ordersMessage.textContent="Gagal memperbarui pesanan: "+e.message}finally{adminOrderReloading=false}};
+  let lastOrdersSnapshot="";
+  const reloadAdminOrders=async(force=false)=>{
+    if(adminOrderReloading || document.visibilityState==="hidden") return;
+    adminOrderReloading=true;
+    try{
+      const {data,error}=await supabase
+        .from("orders")
+        .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,cart_group_id,products(title)")
+        .order("created_at",{ascending:false});
+      if(error) throw error;
+      const nextOrders=data||[];
+      const snapshot=nextOrders.map(o=>[o.id,o.status,o.created_at,o.amount_idr].join(":")).join("|");
+      if(force || snapshot!==lastOrdersSnapshot){
+        orders=nextOrders;
+        renderOrders();
+        lastOrdersSnapshot=snapshot;
+      }
+    }catch(e){
+      console.warn("Admin order refresh failed:",e);
+      ordersMessage.textContent="Gagal memperbarui pesanan: "+(e.message||"Kesalahan jaringan");
+    }finally{
+      adminOrderReloading=false;
+    }
+  };
+  // Initial snapshot avoids replacing the current list unnecessarily.
+  lastOrdersSnapshot=orders.map(o=>[o.id,o.status,o.created_at,o.amount_idr].join(":")).join("|");
   const adminOrdersChannel=supabase.channel("admin-orders-live:"+liveAdminUser.id)
-    .on("postgres_changes",{event:"*",schema:"public",table:"orders"},reloadAdminOrders)
-    .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Admin orders realtime:",status)});
-  window.addEventListener("beforeunload",()=>supabase.removeChannel(adminOrdersChannel));
+    .on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>reloadAdminOrders(true))
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED") reloadAdminOrders(true);
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT") console.warn("Admin orders realtime:",status);
+    });
+  // Fallback: check the database every 8 seconds if Realtime misses an event.
+  const adminOrdersPoll=setInterval(()=>reloadAdminOrders(false),8000);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible") reloadAdminOrders(true);
+  });
+  window.addEventListener("beforeunload",()=>{
+    clearInterval(adminOrdersPoll);
+    supabase.removeChannel(adminOrdersChannel);
+  });
 }
