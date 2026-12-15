@@ -70,6 +70,7 @@ async function fetchUgcStock(itemUrl, force = false) {
         status: "available",
         total: Number(data.total),
         remaining: Number(data.remaining),
+        isOffSale: Boolean(data.isOffSale),
         checkedAt: data.checkedAt ? Date.parse(data.checkedAt) || Date.now() : Date.now()
       };
       ugcStockCache.set(assetId, result);
@@ -106,15 +107,29 @@ async function updateStockElement(itemUrl, valueElement, noteElement, container,
   noteElement.textContent = "Memeriksa data dari Roblox.";
   const result = await fetchUgcStock(itemUrl);
   if (!container.isConnected) return;
-  container.classList.remove("loading");
+  container.classList.remove("loading", "unavailable", "in-stock", "low-stock", "sold-out", "off-sale");
   if (result.status !== "available") {
     container.classList.add("unavailable");
     valueElement.textContent = "Tidak tersedia";
     noteElement.textContent = result.message || "Roblox tidak menyediakan data stok.";
     return;
   }
+
+  let stockLabel = "STOK TERSEDIA";
+  if (result.remaining <= 0) {
+    stockLabel = "STOK HABIS";
+    container.classList.add("sold-out");
+  } else if (result.isOffSale) {
+    stockLabel = "OFF-SALE";
+    container.classList.add("off-sale");
+  } else if (result.remaining <= Math.max(10, Math.ceil(result.total * 0.05))) {
+    stockLabel = "STOK MENIPIS";
+    container.classList.add("low-stock");
+  } else {
+    container.classList.add("in-stock");
+  }
   valueElement.textContent = formatStockNumber(result.remaining) + " / " + formatStockNumber(result.total);
-  noteElement.textContent = "Quantity Left / Total Quantity · Diperbarui " +
+  noteElement.textContent = stockLabel + " · Diperbarui " +
     new Date(result.checkedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 }
 
