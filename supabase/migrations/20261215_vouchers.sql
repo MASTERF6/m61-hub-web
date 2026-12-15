@@ -99,7 +99,7 @@ BEGIN
     v_discount := v_voucher.discount_value;
   END IF;
   IF v_voucher.max_discount_idr IS NOT NULL THEN v_discount := LEAST(v_discount,v_voucher.max_discount_idr); END IF;
-  v_discount := LEAST(v_discount,v_subtotal - 1);
+  v_discount := LEAST(v_discount,v_subtotal - v_total);
   IF v_discount <= 0 THEN RAISE EXCEPTION 'Voucher tidak menghasilkan diskon untuk keranjang ini.'; END IF;
   v_total := v_subtotal - v_discount;
 
@@ -171,7 +171,7 @@ BEGIN
     IF v_voucher.discount_type='percent' THEN v_discount:=pg_catalog.floor(v_subtotal*v_voucher.discount_value/100.0);
     ELSE v_discount:=v_voucher.discount_value; END IF;
     IF v_voucher.max_discount_idr IS NOT NULL THEN v_discount:=LEAST(v_discount,v_voucher.max_discount_idr); END IF;
-    v_discount:=LEAST(v_discount,v_subtotal-1);
+    v_discount:=LEAST(v_discount,v_subtotal-v_count);
     IF v_discount<=0 THEN RAISE EXCEPTION 'Voucher tidak menghasilkan diskon.'; END IF;
   END IF;
 
