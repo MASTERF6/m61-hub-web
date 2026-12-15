@@ -13,6 +13,12 @@ const uploadFileButton = document.getElementById("uploadFileButton");
 const fileUploadStatus = document.getElementById("fileUploadStatus");
 const PRODUCT_FILES_BUCKET = "m61-product-files";
 const PRODUCT_COVERS_BUCKET = "m61-product-covers";
+const itemImageInput = document.getElementById("itemImageFile");
+const uploadItemImageButton = document.getElementById("uploadItemImageButton");
+const itemImageUploadStatus = document.getElementById("itemImageUploadStatus");
+const itemImagePreview = document.getElementById("itemImagePreview");
+const itemImagePreviewWrap = document.getElementById("itemImagePreviewWrap");
+let itemImageObjectUrl = null;
 const PRODUCT_SHOWCASE_BUCKET = "m61-product-showcases";
 const showcaseVideoInput = document.getElementById("showcaseVideoFile");
 const uploadShowcaseVideoButton = document.getElementById("uploadShowcaseVideoButton");
@@ -81,6 +87,12 @@ function resetForm() {
   uploadFileButton.disabled = true;
   productFileInput.value = "";
   fileUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload.";
+  itemImageInput.value = "";
+  uploadItemImageButton.disabled = true;
+  itemImageUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload foto item.";
+  itemImagePreviewWrap.classList.add("hidden");
+  if (itemImageObjectUrl) URL.revokeObjectURL(itemImageObjectUrl);
+  itemImageObjectUrl = null;
   coverFileInput.value = "";
   uploadCoverButton.disabled = true;
   coverUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload cover.";
@@ -146,7 +158,7 @@ async function loadProducts() {
   list.textContent = "Memuat produk...";
   const { data, error } = await supabase
     .from("products")
-    .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, status, created_at")
+    .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, item_image_url, game_url, item_url, showcase_video_url, status, created_at")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -172,6 +184,18 @@ async function selectProduct(id) {
   fields.coverUrl.value = product.cover_url || "";
   fields.gameUrl.value = product.game_url || "";
   fields.itemUrl.value = product.item_url || "";
+  itemImageInput.value = "";
+  uploadItemImageButton.disabled = false;
+  itemImageUploadStatus.textContent = product.item_image_url ? "Foto item sudah tersedia. Unggah foto baru untuk menggantinya." : "Pilih foto item, lalu tekan Unggah foto item.";
+  if (itemImageObjectUrl) URL.revokeObjectURL(itemImageObjectUrl);
+  itemImageObjectUrl = null;
+  if (product.item_image_url) {
+    itemImagePreview.src = product.item_image_url;
+    itemImagePreviewWrap.classList.remove("hidden");
+  } else {
+    itemImagePreview.removeAttribute("src");
+    itemImagePreviewWrap.classList.add("hidden");
+  }
   showcaseVideoInput.value = "";
   uploadShowcaseVideoButton.disabled = false;
   showcaseVideoStatus.textContent = product.showcase_video_url
@@ -268,6 +292,7 @@ async function saveProduct(event) {
     access_type: fields.accessType.value,
     price_idr: fields.accessType.value === "free" ? 0 : Number(fields.price.value),
     cover_url: fields.coverUrl.value.trim() || null,
+    item_image_url: products.find(item => item.id === selectedId)?.item_image_url || null,
     game_url: fields.gameUrl.value.trim() || null,
     item_url: fields.itemUrl.value.trim() || null,
     status: fields.status.value
@@ -280,7 +305,7 @@ async function saveProduct(event) {
         .from("products")
         .update(payload)
         .eq("id", selectedId)
-        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, status, created_at")
+        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, item_image_url, game_url, item_url, showcase_video_url, status, created_at")
         .single();
       if (error) throw error;
       savedProduct = data;
@@ -289,7 +314,7 @@ async function saveProduct(event) {
       const { data, error } = await supabase
         .from("products")
         .insert({ ...payload, created_by: user?.id || null })
-        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, status, created_at")
+        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, item_image_url, game_url, item_url, showcase_video_url, status, created_at")
         .single();
       if (error) throw error;
       savedProduct = data;
@@ -519,6 +544,63 @@ async function uploadProductCover() {
 }
 
 
+function handleItemImageSelection() {
+  const file = itemImageInput.files?.[0];
+  if (itemImageObjectUrl) URL.revokeObjectURL(itemImageObjectUrl);
+  itemImageObjectUrl = null;
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    itemImageInput.value = "";
+    itemImageUploadStatus.textContent = "Gunakan JPG, PNG, atau WebP maksimal 5 MB.";
+    return;
+  }
+  itemImageObjectUrl = URL.createObjectURL(file);
+  itemImagePreview.src = itemImageObjectUrl;
+  itemImagePreviewWrap.classList.remove("hidden");
+  itemImageUploadStatus.textContent = "Preview siap. Tekan Unggah foto item.";
+}
+
+async function uploadProductItemImage() {
+  if (!selectedId) { itemImageUploadStatus.textContent = "Simpan atau pilih produk terlebih dahulu."; return; }
+  const file = itemImageInput.files?.[0];
+  if (!file) { itemImageUploadStatus.textContent = "Pilih foto item terlebih dahulu."; return; }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    itemImageUploadStatus.textContent = "Gunakan JPG, PNG, atau WebP maksimal 5 MB."; return;
+  }
+  uploadItemImageButton.disabled = true;
+  itemImageUploadStatus.textContent = "Mengunggah foto item...";
+  try {
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = selectedId + "/item." + ext;
+    const { data: oldFiles, error: listError } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).list(selectedId, { limit: 30 });
+    if (listError) throw listError;
+    const oldPaths = (oldFiles || []).filter(item => /^item\.(jpg|png|webp)$/i.test(item.name)).map(item => selectedId + "/" + item.name);
+    if (oldPaths.length) {
+      const { error } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).remove(oldPaths);
+      if (error) throw error;
+    }
+    const { error: uploadError } = await supabase.storage.from(PRODUCT_COVERS_BUCKET).upload(path, file, {
+      upsert: true, contentType: file.type, cacheControl: "3600"
+    });
+    if (uploadError) throw uploadError;
+    const { data } = supabase.storage.from(PRODUCT_COVERS_BUCKET).getPublicUrl(path);
+    if (!data?.publicUrl) throw new Error("URL foto item gagal dibuat.");
+    const { error: updateError } = await supabase.from("products").update({ item_image_url: data.publicUrl }).eq("id", selectedId);
+    if (updateError) throw updateError;
+    itemImagePreview.src = data.publicUrl;
+    itemImagePreviewWrap.classList.remove("hidden");
+    itemImageInput.value = "";
+    itemImageUploadStatus.textContent = "Foto item berhasil diunggah dan disimpan.";
+    showMessage("Foto item produk berhasil diperbarui.", "success");
+    await loadProducts();
+  } catch (error) {
+    console.error("Item image upload failed:", error);
+    itemImageUploadStatus.textContent = "Upload foto item gagal: " + (error.message || "Kesalahan tidak diketahui");
+  } finally {
+    uploadItemImageButton.disabled = !selectedId;
+  }
+}
+
 function handleShowcaseVideoSelection() {
   const file = showcaseVideoInput.files?.[0];
   if (showcaseVideoObjectUrl) URL.revokeObjectURL(showcaseVideoObjectUrl);
@@ -655,6 +737,8 @@ form.addEventListener("submit", saveProduct);
 uploadFileButton.addEventListener("click", uploadProductFile);
 coverFileInput.addEventListener("change", handleCoverSelection);
 uploadCoverButton.addEventListener("click", uploadProductCover);
+itemImageInput.addEventListener("change", handleItemImageSelection);
+uploadItemImageButton.addEventListener("click", uploadProductItemImage);
 showcaseVideoInput.addEventListener("change", handleShowcaseVideoSelection);
 uploadShowcaseVideoButton.addEventListener("click", uploadShowcaseVideo);
 deleteButton.addEventListener("click", deleteSelectedProduct);
