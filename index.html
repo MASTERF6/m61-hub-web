@@ -207,6 +207,7 @@
         <a class="button button-quiet" id="loginNav" href="./login.html">Login</a>
         <a class="button button-primary" id="registerNav" href="./register.html">Get Started <span aria-hidden="true">↗</span></a>
         <a class="button button-primary" id="dashboardNav" href="./dashboard.html" hidden>My Dashboard <span aria-hidden="true">↗</span></a>
+        <a class="button button-quiet" id="notificationsNav" data-notification-link href="./notifications.html" hidden>Notifikasi</a>
         <a class="button button-quiet" id="libraryNav" href="./library.html" hidden>My Library</a>
         <a class="button button-quiet mobile-menu" href="./products.html" aria-label="Lihat produk">☰</a>
       </div>
@@ -495,6 +496,7 @@
     const registerLink = document.getElementById("registerNav");
     const dashboardLink = document.getElementById("dashboardNav");
     const libraryLink = document.getElementById("libraryNav");
+    const notificationsLink = document.getElementById("notificationsNav");
     const guestOnlyLinks = [
       loginLink,
       registerLink,
@@ -510,6 +512,7 @@
       });
       dashboardLink.style.display = signedIn ? "inline-flex" : "none";
       libraryLink.style.display = signedIn ? "inline-flex" : "none";
+      notificationsLink.style.display = signedIn ? "inline-flex" : "none";
     }
 
     const { data } = await supabase.auth.getSession();
