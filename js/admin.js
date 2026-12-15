@@ -975,60 +975,70 @@ document.getElementById("reloadOrdersButton").addEventListener("click", async ()
   try { await loadOrders(); } catch (error) { ordersMessage.textContent = "Gagal memuat pesanan: " + error.message; }
 });
 
-updateAccessFields();
-initialize().then(async () => {
-  if (ordersList && !document.querySelector(".dashboard-container")) {
-    try { await loadOrders(); } catch (error) { ordersMessage.textContent = "Gagal memuat pesanan: " + error.message; }
-    try { await loadIssueReports(); } catch (error) { issuesMessage.textContent = "Gagal memuat laporan: " + error.message; }
-    try { await loadAdminReviews(); } catch (error) { reviewsAdminMessage.textContent = "Gagal memuat review: " + error.message; }
+async function startAdminOrderLiveUpdates(){
+  if(!ordersList || document.querySelector(".dashboard-container")) return;
+  const {data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError || !user){
+    console.warn("Admin live orders: session unavailable",authError);
+    return;
   }
-});
 
-
-
-// Live admin order queue updates with polling fallback.
-const {data:{liveAdminUser}}=await supabase.auth.getUser();
-if(liveAdminUser && ordersList && !document.querySelector(".dashboard-container")){
-  let adminOrderReloading=false;
-  let lastOrdersSnapshot="";
-  const reloadAdminOrders=async(force=false)=>{
-    if(adminOrderReloading || document.visibilityState==="hidden") return;
-    adminOrderReloading=true;
+  let reloading=false;
+  let channelStatus="CONNECTING";
+  const refresh=async()=>{
+    if(reloading || document.visibilityState==="hidden") return;
+    reloading=true;
     try{
       const {data,error}=await supabase
         .from("orders")
         .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,cart_group_id,products(title)")
         .order("created_at",{ascending:false});
       if(error) throw error;
-      const nextOrders=data||[];
-      const snapshot=nextOrders.map(o=>[o.id,o.status,o.created_at,o.amount_idr].join(":")).join("|");
-      if(force || snapshot!==lastOrdersSnapshot){
-        orders=nextOrders;
-        renderOrders();
-        lastOrdersSnapshot=snapshot;
-      }
-    }catch(e){
-      console.warn("Admin order refresh failed:",e);
-      ordersMessage.textContent="Gagal memperbarui pesanan: "+(e.message||"Kesalahan jaringan");
+      orders=data||[];
+      renderOrders();
+      ordersMessage.textContent=(orders.length ? orders.length+" pesanan ditampilkan." : "Belum ada pesanan.")+" · Live aktif";
+    }catch(error){
+      console.error("Admin order auto-refresh failed:",error);
+      ordersMessage.textContent="Auto-refresh gagal: "+(error.message||"Kesalahan jaringan")+". Coba tombol Muat ulang pesanan.";
     }finally{
-      adminOrderReloading=false;
+      reloading=false;
     }
   };
-  // Initial snapshot avoids replacing the current list unnecessarily.
-  lastOrdersSnapshot=orders.map(o=>[o.id,o.status,o.created_at,o.amount_idr].join(":")).join("|");
-  const adminOrdersChannel=supabase.channel("admin-orders-live:"+liveAdminUser.id)
-    .on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>reloadAdminOrders(true))
+
+  const channel=supabase.channel("admin-orders-live-v2:"+user.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>refresh())
     .subscribe(status=>{
-      if(status==="SUBSCRIBED") reloadAdminOrders(true);
-      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT") console.warn("Admin orders realtime:",status);
+      channelStatus=status;
+      if(status==="SUBSCRIBED") refresh();
+      if(status==="CHANNEL_ERROR" || status==="TIMED_OUT"){
+        console.warn("Admin orders Realtime status:",status);
+      }
     });
-  // Fallback: check the database every 8 seconds if Realtime misses an event.
-  const adminOrdersPoll=setInterval(()=>reloadAdminOrders(false),8000);
-  document.addEventListener("visibilitychange",()=>{
-    if(document.visibilityState==="visible") reloadAdminOrders(true);
-  });
+
+  // Polling runs independently of Realtime so new orders still appear if
+  // Postgres Changes is not enabled or the websocket connection drops.
+  const pollId=window.setInterval(refresh,5000);
+  const onVisible=()=>{if(document.visibilityState==="visible") refresh();};
+  document.addEventListener("visibilitychange",onVisible);
   window.addEventListener("beforeunload",()=>{
-    clearInterval(adminOrdersPoll);
-    supabase.removeChannel(adminOrdersChannel);
+    window.clearInterval(pollId);
+    document.removeEventListener("visibilitychange",onVisible);
+    supabase.removeChannel(channel);
   });
+  console.info("Admin live order updates initialized.",{channelStatus,intervalMs:5000});
 }
+
+updateAccessFields();
+initialize().then(async () => {
+  if (ordersList && !document.querySelector(".dashboard-container")) {
+    try {
+      await loadOrders();
+      await startAdminOrderLiveUpdates();
+    } catch (error) {
+      ordersMessage.textContent = "Gagal memuat pesanan: " + error.message;
+      console.error("Admin order initialization failed:",error);
+    }
+    try { await loadIssueReports(); } catch (error) { issuesMessage.textContent = "Gagal memuat laporan: " + error.message; }
+    try { await loadAdminReviews(); } catch (error) { reviewsAdminMessage.textContent = "Gagal memuat review: " + error.message; }
+  }
+});
