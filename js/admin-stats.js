@@ -98,7 +98,7 @@ async function loadStats(){
   const queries=await Promise.all([
     supabase.from("profiles").select("id",{count:"exact",head:true}),
     supabase.from("products").select("id,title,status,access_type"),
-    supabase.from("orders").select("id,product_id,amount_idr,status,created_at"),
+    supabase.from("orders").select("id,product_id,amount_idr,status,created_at,reviewed_at"),
     supabase.from("product_entitlements").select("id,expires_at"),
     supabase.from("product_reviews").select("id,rating",{count:"exact"}),
     supabase.from("vouchers").select("id,is_active")
@@ -120,8 +120,8 @@ async function loadStats(){
   const revenue=approved.reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
   const today = new Date(); today.setHours(0,0,0,0);
   const start7 = new Date(today); start7.setDate(start7.getDate()-6);
-  const revenue7 = approved.filter(o=>new Date(o.created_at)>=start7).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
-  const revenue30 = approved.filter(o=>new Date(o.created_at).getTime()>=Date.now()-30*86400000 && new Date(o.created_at).getTime()<=Date.now()).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
+  const revenue7 = approved.filter(o=>new Date(o.reviewed_at || o.created_at)>=start7).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
+  const revenue30 = approved.filter(o=>new Date(o.reviewed_at || o.created_at).getTime()>=Date.now()-30*86400000 && new Date(o.reviewed_at || o.created_at).getTime()<=Date.now()).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
   const averageOrder = approved.length ? revenue/approved.length : 0;
   const conversion = orders.length ? approved.length/orders.length*100 : 0;
   const now=Date.now();
