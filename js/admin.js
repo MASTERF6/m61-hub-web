@@ -26,6 +26,7 @@ const showcaseVideoStatus = document.getElementById("showcaseVideoStatus");
 const showcaseVideoPreview = document.getElementById("showcaseVideoPreview");
 const showcaseVideoPreviewWrap = document.getElementById("showcaseVideoPreviewWrap");
 let showcaseVideoObjectUrl = null;
+const showcaseImagesInput=document.getElementById("showcaseImages"), uploadShowcaseImagesButton=document.getElementById("uploadShowcaseImagesButton"), showcaseImageGallery=document.getElementById("showcaseImageGallery"), showcaseImagesStatus=document.getElementById("showcaseImagesStatus");
 const coverFileInput = document.getElementById("coverFile");
 const uploadCoverButton = document.getElementById("uploadCoverButton");
 const coverUploadStatus = document.getElementById("coverUploadStatus");
@@ -89,6 +90,7 @@ function resetForm() {
   fileUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload.";
   itemImageInput.value = "";
   uploadItemImageButton.disabled = true;
+  showcaseImagesInput.value=""; uploadShowcaseImagesButton.disabled=true; showcaseImageGallery.replaceChildren(); showcaseImagesStatus.textContent="Simpan produk terlebih dahulu untuk mengaktifkan upload.";
   itemImageUploadStatus.textContent = "Simpan produk terlebih dahulu untuk mengaktifkan upload foto item.";
   itemImagePreviewWrap.classList.add("hidden");
   if (itemImageObjectUrl) URL.revokeObjectURL(itemImageObjectUrl);
@@ -198,6 +200,7 @@ async function selectProduct(id) {
   }
   showcaseVideoInput.value = "";
   uploadShowcaseVideoButton.disabled = false;
+  showcaseImagesInput.value=""; uploadShowcaseImagesButton.disabled=false; await loadShowcaseImages(id);
   showcaseVideoStatus.textContent = product.showcase_video_url
     ? "Video showcase sudah tersedia. Unggah video baru untuk menggantinya."
     : "Pilih video, lalu tekan Unggah video showcase.";
@@ -601,6 +604,40 @@ async function uploadProductItemImage() {
   }
 }
 
+async function loadShowcaseImages(productId){
+ showcaseImageGallery.replaceChildren();
+ const {data,error}=await supabase.from("product_showcase_images").select("id,image_url,sort_order").eq("product_id",productId).order("sort_order").order("created_at");
+ if(error){showcaseImagesStatus.textContent="Galeri gagal dimuat: "+error.message;return;}
+ showcaseImagesStatus.textContent=data?.length?data.length+" foto tersimpan.":"Belum ada foto showcase.";
+ for(const item of data||[]){
+  const card=document.createElement("div");card.style.cssText="border:1px solid var(--line);border-radius:9px;padding:6px;background:#090e19";
+  const img=document.createElement("img");img.src=item.image_url;img.alt="Foto showcase";img.loading="lazy";img.style.cssText="width:100%;height:100px;object-fit:cover;border-radius:6px";
+  const del=document.createElement("button");del.type="button";del.className="btn danger";del.textContent="Hapus";del.style.cssText="width:100%;margin-top:6px";
+  del.onclick=async()=>{if(!confirm("Hapus foto showcase ini?"))return;del.disabled=true;const {error}=await supabase.from("product_showcase_images").delete().eq("id",item.id);if(error){showcaseImagesStatus.textContent=error.message;del.disabled=false;return;}const path=item.image_url.split("/m61-product-showcases/")[1]?.split("?")[0];if(path)await supabase.storage.from(PRODUCT_SHOWCASE_BUCKET).remove([decodeURIComponent(path)]);await loadShowcaseImages(productId);};
+  card.append(img,del);showcaseImageGallery.append(card);
+ }
+}
+async function uploadProductShowcaseImages(){
+ if(!selectedId){showcaseImagesStatus.textContent="Simpan atau pilih produk dahulu.";return;}
+ const files=[...(showcaseImagesInput.files||[])];if(!files.length){showcaseImagesStatus.textContent="Pilih foto terlebih dahulu.";return;}
+ if(files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){showcaseImagesStatus.textContent="Gunakan JPG, PNG, WebP maksimal 5 MB per foto.";return;}
+ uploadShowcaseImagesButton.disabled=true;let done=0;
+ try{
+  const {data:old,error}=await supabase.from("product_showcase_images").select("id").eq("product_id",selectedId);if(error)throw error;
+  if((old?.length||0)+files.length>20)throw new Error("Maksimal 20 foto showcase per produk.");
+  for(const file of files){
+   showcaseImagesStatus.textContent="Mengunggah "+(done+1)+" dari "+files.length+"...";
+   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=selectedId+"/images/"+crypto.randomUUID()+"."+ext;
+   const {error:upErr}=await supabase.storage.from(PRODUCT_SHOWCASE_BUCKET).upload(path,file,{contentType:file.type,cacheControl:"3600"});if(upErr)throw upErr;
+   const {data:urlData}=supabase.storage.from(PRODUCT_SHOWCASE_BUCKET).getPublicUrl(path);
+   const {error:dbErr}=await supabase.from("product_showcase_images").insert({product_id:selectedId,image_url:urlData.publicUrl,sort_order:(old?.length||0)+done});
+   if(dbErr){await supabase.storage.from(PRODUCT_SHOWCASE_BUCKET).remove([path]);throw dbErr;}done++;
+  }
+  showcaseImagesInput.value="";await loadShowcaseImages(selectedId);showcaseImagesStatus.textContent=done+" foto berhasil diunggah.";showMessage(done+" foto showcase berhasil ditambahkan.");
+ }catch(e){showcaseImagesStatus.textContent="Upload gagal setelah "+done+" foto: "+e.message;}
+ finally{uploadShowcaseImagesButton.disabled=!selectedId;}
+}
+
 function handleShowcaseVideoSelection() {
   const file = showcaseVideoInput.files?.[0];
   if (showcaseVideoObjectUrl) URL.revokeObjectURL(showcaseVideoObjectUrl);
@@ -740,6 +777,7 @@ uploadCoverButton.addEventListener("click", uploadProductCover);
 itemImageInput.addEventListener("change", handleItemImageSelection);
 uploadItemImageButton.addEventListener("click", uploadProductItemImage);
 showcaseVideoInput.addEventListener("change", handleShowcaseVideoSelection);
+uploadShowcaseImagesButton.addEventListener("click",uploadProductShowcaseImages);
 uploadShowcaseVideoButton.addEventListener("click", uploadShowcaseVideo);
 deleteButton.addEventListener("click", deleteSelectedProduct);
 document.getElementById("newButton").addEventListener("click", resetForm);
