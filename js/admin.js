@@ -823,15 +823,13 @@ function renderOrders() {
     status.className = "order-status";
     status.textContent = "Status: " + order.status;
     card.append(title,email,detail,status);
-    if (order.status !== "approved") {
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.className = "btn danger";
-      deleteButton.textContent = "Hapus pesanan";
-      deleteButton.style.marginTop = "8px";
-      deleteButton.addEventListener("click", () => deleteOrderRecord(order));
-      card.append(deleteButton);
-    }
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "btn danger";
+    deleteButton.textContent = "Hapus pesanan";
+    deleteButton.style.marginTop = "8px";
+    deleteButton.addEventListener("click", () => deleteOrderRecord(order));
+    card.append(deleteButton);
     if (order.status === "pending") {
       const actions = document.createElement("div");
       actions.className = "order-actions";
@@ -876,12 +874,11 @@ async function loadOrders() {
 }
 
 async function deleteOrderRecord(order) {
-  if (order.status === "approved") {
-    showMessage("Pesanan disetujui tidak dapat dihapus dari panel ini agar riwayat akses tetap aman.", "error");
-    return;
-  }
   const productName = order.products?.title || "pesanan";
-  if (!window.confirm("Hapus pesanan " + productName + " milik " + order.buyer_email + "? Tindakan ini tidak dapat dibatalkan.")) return;
+  const warning = order.status === "approved"
+    ? " Pesanan ini sudah disetujui; penghapusan hanya menghapus riwayat pesanan, akses yang sudah diberikan tidak otomatis dicabut."
+    : "";
+  if (!window.confirm("Hapus pesanan " + productName + " milik " + order.buyer_email + "?" + warning + " Tindakan ini tidak dapat dibatalkan.")) return;
   const { error } = await supabase.from("orders").delete().eq("id", order.id);
   if (error) {
     showMessage("Gagal menghapus pesanan: " + error.message, "error");
@@ -892,12 +889,13 @@ async function deleteOrderRecord(order) {
 }
 
 async function deleteOrderGroup(groupOrders) {
-  if (!groupOrders.length || groupOrders.some(order => order.status === "approved")) {
-    showMessage("Checkout yang memiliki pesanan disetujui tidak dapat dihapus.", "error");
-    return;
-  }
+  if (!groupOrders.length) return;
   const ids = groupOrders.map(order => order.id);
-  if (!window.confirm("Hapus seluruh " + ids.length + " pesanan dalam checkout ini? Tindakan ini tidak dapat dibatalkan.")) return;
+  const hasApproved = groupOrders.some(order => order.status === "approved");
+  const warning = hasApproved
+    ? " Checkout ini memiliki pesanan yang sudah disetujui; akses yang sudah diberikan tidak otomatis dicabut."
+    : "";
+  if (!window.confirm("Hapus seluruh " + ids.length + " pesanan dalam checkout ini?" + warning + " Tindakan ini tidak dapat dibatalkan.")) return;
   const { error } = await supabase.from("orders").delete().in("id", ids);
   if (error) {
     showMessage("Gagal menghapus checkout: " + error.message, "error");
