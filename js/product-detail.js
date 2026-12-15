@@ -138,7 +138,7 @@ async function loadPremiumAccess(product) {
 
   const notice = document.createElement("div");
   notice.className = "notice";
-  notice.textContent = "Pilih Tambah ke Keranjang untuk membeli beberapa produk sekaligus, atau Beli Sekarang untuk langsung membuat pesanan produk ini. Pembayaran tetap dikonfirmasi manual oleh admin.";
+  notice.textContent = "Pilih Tambah ke Keranjang atau Beli Sekarang. Untuk pembelian langsung, periksa voucher dan konfirmasi terlebih dahulu. Pembayaran tetap diverifikasi manual oleh admin.";
 
   const actions = document.createElement("div");
   actions.style.display = "flex";
@@ -155,9 +155,108 @@ async function loadPremiumAccess(product) {
   buyNow.className = "button";
   buyNow.textContent = "Beli Sekarang";
 
+  const checkoutPanel = document.createElement("section");
+  checkoutPanel.className = "notice";
+  checkoutPanel.hidden = true;
+  checkoutPanel.style.display = "grid";
+  checkoutPanel.style.gap = "10px";
+
+  const voucherLabel = document.createElement("label");
+  voucherLabel.textContent = "Kode voucher (opsional)";
+  voucherLabel.style.fontWeight = "700";
+  const voucherInput = document.createElement("input");
+  voucherInput.type = "text";
+  voucherInput.maxLength = 40;
+  voucherInput.placeholder = "Masukkan kode voucher";
+  voucherInput.autocomplete = "off";
+  voucherInput.style.cssText = "width:100%;min-height:42px;padding:10px 12px;border:1px solid #303b53;border-radius:9px;background:#090e19;color:#f4f6ff;font:inherit;text-transform:uppercase";
+
+  const applyVoucher = document.createElement("button");
+  applyVoucher.type = "button";
+  applyVoucher.className = "button";
+  applyVoucher.textContent = "Periksa Voucher";
+
+  const voucherStatus = document.createElement("p");
+  voucherStatus.className = "feedback-note";
+  const priceSummary = document.createElement("p");
+  priceSummary.className = "feedback-note";
+  priceSummary.textContent = "Harga: " + new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(product.price_idr);
+
+  const confirmLabel = document.createElement("label");
+  confirmLabel.style.cssText = "display:flex;align-items:flex-start;gap:9px;color:#e3e8f7;font-size:13px;line-height:1.6";
+  const confirmCheck = document.createElement("input");
+  confirmCheck.type = "checkbox";
+  confirmCheck.style.cssText = "margin-top:4px;flex:0 0 auto";
+  const confirmText = document.createElement("span");
+  confirmText.textContent = "Saya sudah memeriksa produk dan total harga, serta setuju untuk membuat pesanan ini.";
+  confirmLabel.append(confirmCheck, confirmText);
+
+  const createOrder = document.createElement("button");
+  createOrder.type = "button";
+  createOrder.className = "button";
+  createOrder.textContent = "Konfirmasi & Buat Pesanan";
+  createOrder.disabled = true;
+
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "button";
+  cancel.textContent = "Batal";
+  cancel.style.background = "#30394d";
+
   const feedback = document.createElement("p");
-  feedback.className = "description";
-  feedback.style.marginTop = "12px";
+  feedback.className = "feedback-note";
+  let appliedCoupon = "";
+  let previewData = null;
+  let orderCreated = false;
+
+  const money = value => new Intl.NumberFormat("id-ID", {
+    style: "currency", currency: "IDR", maximumFractionDigits: 0
+  }).format(Number(value) || 0);
+
+  confirmCheck.addEventListener("change", () => {
+    createOrder.disabled = !confirmCheck.checked || orderCreated;
+  });
+
+  voucherInput.addEventListener("input", () => {
+    appliedCoupon = "";
+    previewData = null;
+    voucherStatus.textContent = "Voucher berubah. Periksa ulang sebelum checkout.";
+    priceSummary.textContent = "Harga: " + money(product.price_idr);
+  });
+
+  applyVoucher.addEventListener("click", async () => {
+    const code = voucherInput.value.trim().toUpperCase();
+    if (!code) {
+      appliedCoupon = "";
+      previewData = null;
+      voucherStatus.textContent = "Kosongkan kode untuk membeli tanpa voucher.";
+      priceSummary.textContent = "Total: " + money(product.price_idr);
+      return;
+    }
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData?.user) {
+      feedback.textContent = "Silakan login terlebih dahulu.";
+      return;
+    }
+    applyVoucher.disabled = true;
+    voucherStatus.textContent = "Memeriksa voucher...";
+    const { data, error } = await supabase.rpc("preview_cart_coupon", {
+      p_product_ids: [product.id],
+      p_coupon_code: code
+    });
+    applyVoucher.disabled = false;
+    if (error) {
+      appliedCoupon = "";
+      previewData = null;
+      voucherStatus.textContent = "Voucher tidak valid atau tidak dapat digunakan: " + error.message;
+      priceSummary.textContent = "Total: " + money(product.price_idr);
+      return;
+    }
+    appliedCoupon = code;
+    previewData = data;
+    voucherStatus.textContent = "Voucher valid: diskon " + money(data.discount_idr) + ".";
+    priceSummary.textContent = "Harga awal: " + money(data.subtotal_idr) + " · Diskon: " + money(data.discount_idr) + " · Total: " + money(data.total_after_discount_idr);
+  });
 
   addToCart.addEventListener("click", () => {
     const key = "m61hub_cart_v1";
@@ -177,11 +276,13 @@ async function loadPremiumAccess(product) {
     ids.push(product.id);
     localStorage.setItem(key, JSON.stringify(ids));
     feedback.textContent = "Produk berhasil ditambahkan ke keranjang.";
-    const cartLink = document.createElement("a");
-    cartLink.className = "button";
-    cartLink.href = "./cart.html";
-    cartLink.textContent = "Lihat Keranjang";
-    if (!accessArea.querySelector('a[href="./cart.html"]')) accessArea.append(cartLink);
+    if (!accessArea.querySelector('a[href="./cart.html"]')) {
+      const cartLink = document.createElement("a");
+      cartLink.className = "button";
+      cartLink.href = "./cart.html";
+      cartLink.textContent = "Lihat Keranjang";
+      accessArea.append(cartLink);
+    }
   });
 
   buyNow.addEventListener("click", async () => {
@@ -190,49 +291,86 @@ async function loadPremiumAccess(product) {
       feedback.textContent = "Gagal memeriksa login: " + authError.message;
       return;
     }
-    const user = authData?.user;
-    if (!user) {
+    if (!authData?.user) {
       const redirect = "./product.html?slug=" + encodeURIComponent(product.slug);
       window.location.href = "./login.html?redirect=" + encodeURIComponent(redirect);
       return;
     }
-
+    checkoutPanel.hidden = false;
     buyNow.disabled = true;
-    addToCart.disabled = true;
-    buyNow.textContent = "Membuat pesanan...";
-    feedback.textContent = "Menyiapkan checkout langsung...";
-    const { data, error } = await supabase.rpc("create_premium_cart_orders", {
-      p_product_ids: [product.id]
+    confirmCheck.checked = false;
+    createOrder.disabled = true;
+    voucherInput.focus();
+  });
+
+  cancel.addEventListener("click", () => {
+    checkoutPanel.hidden = true;
+    buyNow.disabled = false;
+    confirmCheck.checked = false;
+    createOrder.disabled = true;
+    feedback.textContent = "";
+  });
+
+  createOrder.addEventListener("click", async () => {
+    if (!confirmCheck.checked || orderCreated) return;
+    const total = previewData?.total_after_discount_idr ?? product.price_idr;
+    if (!window.confirm("Buat pesanan untuk " + product.title + " dengan total " + money(total) + "?")) return;
+
+    createOrder.disabled = true;
+    applyVoucher.disabled = true;
+    cancel.disabled = true;
+    feedback.textContent = "Membuat pesanan...";
+    const { data, error } = await supabase.rpc("create_premium_cart_orders_with_coupon", {
+      p_product_ids: [product.id],
+      p_coupon_code: appliedCoupon || null
     });
     if (error) {
-      feedback.textContent = "Checkout gagal: " + error.message;
-      buyNow.disabled = false;
-      addToCart.disabled = false;
-      buyNow.textContent = "Beli Sekarang";
+      feedback.textContent = "Pesanan gagal dibuat: " + error.message;
+      createOrder.disabled = !confirmCheck.checked;
+      applyVoucher.disabled = false;
+      cancel.disabled = false;
       return;
     }
 
-    const money = value => new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0
-    }).format(value);
+    orderCreated = true;
+    const currentUser = authData?.user;
     const message = [
-      "Halo Admin M61 Hub, saya ingin konfirmasi pembayaran untuk pembelian langsung.",
-      "Email akun: " + user.email,
+      "Halo Admin M61 Hub, saya ingin konfirmasi pembayaran pesanan.",
+      "Email akun: " + (currentUser?.email || ""),
       "Produk: " + product.title,
       "Checkout Group ID: " + data.cart_group_id,
       "Order IDs: " + (data.order_ids || []).join(", "),
+      "Subtotal: " + money(data.subtotal_idr),
+      "Diskon voucher: " + money(data.discount_idr),
+      "Kode voucher: " + (data.coupon_code || "Tidak ada"),
       "Total: " + money(data.total_idr),
       "Mohon arahan pembayaran. Terima kasih."
     ].join("\n");
 
-    feedback.textContent = "Pesanan berhasil dibuat. Mengarahkan ke WhatsApp untuk konfirmasi pembayaran...";
-    window.location.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+    checkoutPanel.replaceChildren();
+    const success = document.createElement("p");
+    success.textContent = "Pesanan berhasil dibuat dengan status menunggu konfirmasi pembayaran. WhatsApp tidak dibuka otomatis.";
+    const orderInfo = document.createElement("p");
+    orderInfo.className = "feedback-note";
+    orderInfo.textContent = "ID checkout: " + data.cart_group_id + " · Total: " + money(data.total_idr);
+    const libraryLink = document.createElement("a");
+    libraryLink.className = "button";
+    libraryLink.href = "./library.html";
+    libraryLink.textContent = "Lihat status pesanan di My Library";
+    const whatsapp = document.createElement("a");
+    whatsapp.className = "button";
+    whatsapp.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+    whatsapp.target = "_blank";
+    whatsapp.rel = "noopener noreferrer";
+    whatsapp.textContent = "Konfirmasi pembayaran via WhatsApp (opsional)";
+    checkoutPanel.append(success, orderInfo, libraryLink, whatsapp);
+    addToCart.disabled = true;
+    buyNow.textContent = "Pesanan Dibuat";
   });
 
   actions.append(addToCart, buyNow);
-  accessArea.append(notice, actions, feedback);
+  checkoutPanel.append(voucherLabel, voucherInput, applyVoucher, voucherStatus, priceSummary, confirmLabel, createOrder, cancel);
+  accessArea.append(notice, actions, checkoutPanel, feedback);
 }
 
 async function loadFreeDelivery(productId) {
