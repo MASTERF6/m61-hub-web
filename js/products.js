@@ -26,6 +26,9 @@ function openQuickView(product) {
   quickViewTitle.textContent = product.title || "Produk M61 Hub";
   quickViewShort.textContent = product.short_description || "";
   quickViewDescription.textContent = product.description || product.short_description || "Belum ada deskripsi untuk produk ini.";
+  const descriptionDetails = quickViewDescription.closest("details");
+  descriptionDetails.open = false;
+  descriptionDetails.hidden = !product.description || product.description === product.short_description;
   quickViewPrice.textContent = formatPrice(product);
   quickViewPrice.className = "quick-view-price " + (product.access_type === "free" ? "free" : "premium");
   quickViewFullLink.href = "./product.html?slug=" + encodeURIComponent(product.slug);
@@ -122,6 +125,35 @@ function createProductCard(product) {
     cover.append(mark);
   }
 
+  const info = document.createElement("div");
+  info.className = "card-info";
+
+  const meta = document.createElement("div");
+  meta.className = "card-meta";
+  meta.textContent = formatCategory(product.category) + " · " +
+    (product.access_type === "free" ? "Gratis" : "Premium");
+
+  const title = document.createElement("h2");
+  title.textContent = product.title || "Produk M61 Hub";
+
+  const description = document.createElement("p");
+  description.textContent = product.short_description || "Belum ada deskripsi singkat.";
+
+  const bottom = document.createElement("div");
+  bottom.className = "card-bottom";
+
+  const price = document.createElement("span");
+  price.className = "card-price";
+  price.textContent = formatPrice(product);
+
+  const openLabel = document.createElement("span");
+  openLabel.className = "card-open";
+  openLabel.textContent = "Lihat produk →";
+
+  bottom.append(price, openLabel);
+  info.append(meta, title, description, bottom);
+  card.append(cover, info);
+
   const showDetails = () => openQuickView(product);
   card.addEventListener("click", showDetails);
   card.addEventListener("keydown", event => {
@@ -131,10 +163,8 @@ function createProductCard(product) {
     }
   });
 
-  card.append(cover);
   return card;
 }
-
 function render() {
   const keyword = search.value.trim().toLocaleLowerCase("id-ID");
   const selectedType = typeFilter.value === "all" ? chipType : typeFilter.value;
