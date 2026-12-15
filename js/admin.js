@@ -977,7 +977,7 @@ function renderOrders() {
 async function loadOrders() {
   ordersMessage.textContent = "Memuat pesanan...";
   const { data, error } = await supabase
-    .from("premium_orders")
+    .from("orders")
     .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,cart_group_id,products(title)")
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -991,7 +991,7 @@ async function deleteOrderRecord(order) {
     ? " Pesanan ini sudah disetujui; penghapusan hanya menghapus riwayat pesanan, akses yang sudah diberikan tidak otomatis dicabut."
     : "";
   if (!window.confirm("Hapus pesanan " + productName + " milik " + order.buyer_email + "?" + warning + " Tindakan ini tidak dapat dibatalkan.")) return;
-  const { error } = await supabase.from("premium_orders").delete().eq("id", order.id);
+  const { error } = await supabase.from("orders").delete().eq("id", order.id);
   if (error) {
     showMessage("Gagal menghapus pesanan: " + error.message, "error");
     return;
@@ -1008,7 +1008,7 @@ async function deleteOrderGroup(groupOrders) {
     ? " Checkout ini memiliki pesanan yang sudah disetujui; akses yang sudah diberikan tidak otomatis dicabut."
     : "";
   if (!window.confirm("Hapus seluruh " + ids.length + " pesanan dalam checkout ini?" + warning + " Tindakan ini tidak dapat dibatalkan.")) return;
-  const { error } = await supabase.from("premium_orders").delete().in("id", ids);
+  const { error } = await supabase.from("orders").delete().in("id", ids);
   if (error) {
     showMessage("Gagal menghapus checkout: " + error.message, "error");
     return;
@@ -1128,7 +1128,7 @@ async function startAdminOrderLiveUpdates(){
     reloading=true;
     try{
       const {data,error}=await supabase
-        .from("premium_orders")
+        .from("orders")
         .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,cart_group_id,products(title)")
         .order("created_at",{ascending:false});
       if(error) throw error;
@@ -1144,7 +1144,7 @@ async function startAdminOrderLiveUpdates(){
   };
 
   const channel=supabase.channel("admin-orders-live-v2:"+user.id)
-    .on("postgres_changes",{event:"*",schema:"public",table:"premium_orders"},()=>refresh())
+    .on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>refresh())
     .subscribe(status=>{
       channelStatus=status;
       if(status==="SUBSCRIBED") refresh();
