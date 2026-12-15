@@ -13,7 +13,7 @@
     a{color:inherit;text-decoration:none}.top{border-bottom:1px solid var(--line);background:#090b13e8}.nav{width:min(1080px,calc(100% - 36px));height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between}
     .brand{font-weight:900;letter-spacing:.04em}.brand span{color:#a99aff}.nav a:last-child{color:#b8aaff;font-size:13px}
     .wrap{width:min(900px,calc(100% - 36px));margin:40px auto 70px}.back{color:#a99aff;font-size:12px}.panel{margin-top:18px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(145deg,#171d2e,#0e1320)}
-    .cover{height:190px;display:grid;place-items:center;background:radial-gradient(circle at 70% 20%,#8066ff66,transparent 48%),linear-gradient(130deg,#252448,#172c43);font-size:42px;font-weight:900;letter-spacing:.08em}
+    .cover{height:250px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 70% 20%,#8066ff66,transparent 48%),linear-gradient(130deg,#252448,#172c43);font-size:42px;font-weight:900;letter-spacing:.08em}.cover img{display:none;width:100%;height:100%;object-fit:contain;padding:12px}.cover.has-image img{display:block}.cover.has-image span{display:none}.stock-history{margin-top:13px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#080d18}.stock-history[hidden]{display:none!important}.stock-history h3{margin:0 0 9px;font-size:12px}.stock-history-list{display:grid;gap:7px}.stock-history-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:11px}.stock-history-row:last-child{border-bottom:0}.stock-history-row strong{color:#d9e0f5}.stock-history-row span{color:var(--muted);text-align:right}
     .content{padding:clamp(20px,5vw,38px)}.meta{display:flex;gap:8px;flex-wrap:wrap;color:#a99aff;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
     h1{font-size:clamp(27px,5vw,40px);letter-spacing:-.04em;margin:12px 0}.description{color:var(--muted);font-size:14px;line-height:1.8;white-space:pre-wrap}
     .price{margin:22px 0;font-size:20px;font-weight:850}.free{color:#75e0ca}.premium{color:#c7b8ff}
@@ -38,7 +38,7 @@
     <a class="back" href="./products.html">← Semua produk</a>
     <div id="detailState" class="state" style="margin-top:18px" role="status">Memuat detail produk...</div>
     <article id="detailPanel" class="panel" hidden>
-      <div class="cover" aria-hidden="true">M61</div>
+      <div class="cover" id="detailCover"><span aria-hidden="true">M61</span><img id="detailCoverImage" alt="Foto item produk"></div>
       <div class="content">
         <div class="meta"><span id="productCategory"></span><span id="productAccess"></span></div>
         <h1 id="productTitle"></h1>
@@ -50,6 +50,7 @@
           <div id="productStockValue" class="stock-value">Memuat stok...</div>
           <div id="productStockNote" class="stock-note">Mengambil data stok dari Roblox.</div>
           <div class="stock-actions"><button id="productStockRefresh" class="stock-refresh" type="button">Perbarui stok</button></div>
+          <section id="productStockHistory" class="stock-history" hidden><h3>Riwayat stok terbaru</h3><div id="productStockHistoryList" class="stock-history-list"></div></section>
         </section>
         <div id="accessArea"></div>
         <section id="reviewsSection" class="delivery" aria-labelledby="reviewsHeading">
@@ -67,6 +68,6 @@
     </article>
   </main>
   <footer>© 2026 M61 Hub. Built for the community.</footer>
-  <script type="module" src="./js/product-detail.js?v=20261215-stock-change1"></script>
+  <script type="module" src="./js/product-detail.js?v=20261215-stock-history-item-image1"></script>
 </body>
 </html>
