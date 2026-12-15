@@ -40,48 +40,51 @@ function getRobloxAssetId(value) {
 async function fetchUgcStock(itemUrl, force = false) {
   const assetId = getRobloxAssetId(itemUrl);
   if (!assetId) return { status: "unavailable", message: "Link item Roblox tidak dikenali." };
+
   const cached = ugcStockCache.get(assetId);
-  if (!force && cached && Date.now() - cached.checkedAt < UGC_STOCK_REFRESH_MS) return cached;
-  if (cached?.promise) return cached.promise;
+  if (!force && cached?.promise) return cached.promise;
+  if (!force && cached?.checkedAt && Date.now() - cached.checkedAt < UGC_STOCK_REFRESH_MS) return cached;
 
   const promise = (async () => {
     try {
-      const endpoint = "https://catalog.roblox.com/v1/catalog/items/" +
-        encodeURIComponent(assetId) + "/details?itemType=Asset";
-      const response = await fetch(endpoint, {
-        method: "GET",
-        headers: { "Accept": "application/json" },
-        cache: "no-store"
+      // Gunakan Edge Function yang sama dengan halaman detail agar katalog tidak terkena CORS Roblox.
+      const { data, error } = await supabase.functions.invoke("roblox-stock", {
+        body: { itemId: assetId }
       });
-      if (!response.ok) throw new Error("Roblox API HTTP " + response.status);
-      const data = await response.json();
-      const total = Number(data.totalQuantity);
-      const remaining = Number(data.unitsAvailableForConsumption);
-      if (!Number.isFinite(total) || !Number.isFinite(remaining) || total < 0 || remaining < 0) {
-        const result = { status: "unavailable", message: "Roblox tidak menyediakan data stok untuk item ini.", checkedAt: Date.now() };
+      if (error) throw error;
+      if (!data || data.ok !== true) {
+        throw new Error(data?.error || "Data stok tidak tersedia.");
+      }
+      if (data.remaining === null || data.total === null ||
+          !Number.isFinite(Number(data.remaining)) || !Number.isFinite(Number(data.total))) {
+        const result = {
+          status: "unavailable",
+          message: "Roblox tidak menyediakan quantity untuk item ini.",
+          checkedAt: Date.now()
+        };
         ugcStockCache.set(assetId, result);
         return result;
       }
       const result = {
         status: "available",
-        total,
-        remaining,
-        name: data.name || "",
-        checkedAt: Date.now()
+        total: Number(data.total),
+        remaining: Number(data.remaining),
+        checkedAt: data.checkedAt ? Date.parse(data.checkedAt) || Date.now() : Date.now()
       };
       ugcStockCache.set(assetId, result);
       return result;
     } catch (error) {
-      console.warn("Roblox UGC stock check failed:", error);
+      console.warn("Roblox UGC stock check failed:", assetId, error);
       const result = {
         status: "unavailable",
-        message: "Data stok tidak dapat dimuat saat ini.",
+        message: "Data stok belum dapat dimuat. Coba perbarui beberapa saat lagi.",
         checkedAt: Date.now()
       };
       ugcStockCache.set(assetId, result);
       return result;
     }
   })();
+
   ugcStockCache.set(assetId, { status: "loading", promise });
   return promise;
 }
@@ -264,33 +267,38 @@ function createProductCard(product) {
   const description = document.createElement("p");
   description.textContent = product.short_description || "Belum ada deskripsi singkat.";
 
+  // Panel stok hanya ditampilkan untuk produk UGC yang memiliki URL katalog Roblox.
+  let stock = null;
+  if (product.category === "ugc" && product.item_url) {
+    stock = document.createElement("div");
+    stock.className = "ugc-stock loading";
+    const stockLabel = document.createElement("small");
+    stockLabel.className = "ugc-stock-label";
+    stockLabel.textContent = "LIVE ROBLOX STOCK";
+    const stockValue = document.createElement("strong");
+    stockValue.textContent = "Memuat...";
+    const stockNote = document.createElement("small");
+    stockNote.className = "ugc-stock-note";
+    stockNote.textContent = "Memeriksa stok...";
+    stock.append(stockLabel, stockValue, stockNote);
+    info.append(stock);
+    updateStockElement(product.item_url, stockValue, stockNote, stock);
+  }
+
+  info.append(meta, title, description);
+
   const bottom = document.createElement("div");
   bottom.className = "card-bottom";
-
   const price = document.createElement("span");
   price.className = "card-price";
   price.textContent = formatPrice(product);
-
   const openLabel = document.createElement("span");
   openLabel.className = "card-open";
   openLabel.textContent = "Lihat produk →";
-
   bottom.append(price, openLabel);
+  info.append(bottom);
 
-  if (product.category === "ugc" && product.item_url) {
-    const stock = document.createElement("div");
-    stock.className = "ugc-stock loading";
-    const label = document.createElement("small");
-    label.textContent = "LIVE ROBLOX STOCK";
-    const value = document.createElement("strong");
-    value.textContent = "Memuat...";
-    stock.append(label, value);
-    info.append(stock);
-    updateStockElement(product.item_url, value, label, stock, true);
-  }
-  info.append(meta, title, description, bottom);
   card.append(cover, info);
-
   const showDetails = () => openQuickView(product);
   card.addEventListener("click", showDetails);
   card.addEventListener("keydown", event => {
@@ -299,7 +307,6 @@ function createProductCard(product) {
       showDetails();
     }
   });
-
   return card;
 }
 function render() {
