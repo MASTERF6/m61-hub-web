@@ -1,5 +1,10 @@
 -- M61 Hub: private product delivery content
 -- Run after database/marketplace.sql in Supabase SQL Editor.
+-- Product reference links shown on the public product detail page.
+alter table public.products
+  add column if not exists game_url text,
+  add column if not exists item_url text;
+
 -- Only published FREE product content is readable by the public.
 -- Premium delivery remains private until a verified entitlement system is added.
 
