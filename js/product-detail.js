@@ -592,7 +592,7 @@ async function loadProductFeedback(product) {
     (!entitlement.expires_at || new Date(entitlement.expires_at).getTime() > Date.now());
 
   const { data: approvedOrder, error: purchaseError } = await supabase
-    .from("premium_orders")
+    .from("orders")
     .select("id")
     .eq("product_id", product.id)
     .eq("user_id", user.id)
