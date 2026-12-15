@@ -22,6 +22,28 @@ function getRobloxAssetId(value) {
   }
 }
 
+function recordDetailStockChange(assetId, remaining, total, checkedAt) {
+  const key = "m61hub_roblox_stock_" + assetId;
+  let previous = null;
+  try {
+    previous = JSON.parse(localStorage.getItem(key) || "null");
+  } catch {}
+  const change = previous && Number.isFinite(Number(previous.remaining))
+    ? remaining - Number(previous.remaining)
+    : null;
+  try {
+    localStorage.setItem(key, JSON.stringify({ remaining, total, checkedAt }));
+  } catch {}
+  return change;
+}
+
+function detailStockChangeLabel(change) {
+  if (change === null) return "Perbandingan dimulai dari pemeriksaan ini";
+  if (change > 0) return "↑ Stok bertambah " + new Intl.NumberFormat("id-ID").format(change);
+  if (change < 0) return "↓ Stok berkurang " + new Intl.NumberFormat("id-ID").format(Math.abs(change));
+  return "→ Stok tetap";
+}
+
 async function refreshProductStock() {
   const value = document.getElementById("productStockValue");
   const note = document.getElementById("productStockNote");
@@ -55,6 +77,8 @@ async function refreshProductStock() {
     const number = new Intl.NumberFormat("id-ID");
     const remaining = Number(data.remaining);
     const total = Number(data.total);
+    const checkedAt = data.checkedAt ? Date.parse(data.checkedAt) || Date.now() : Date.now();
+    const change = recordDetailStockChange(assetId, remaining, total, checkedAt);
     const panel = document.getElementById("productStockPanel");
     panel.classList.remove("unavailable", "in-stock", "low-stock", "sold-out", "off-sale");
     let stockLabel = "STOK TERSEDIA";
@@ -71,8 +95,9 @@ async function refreshProductStock() {
       panel.classList.add("in-stock");
     }
     value.textContent = number.format(remaining) + " / " + number.format(total);
-    note.textContent = stockLabel + " · Quantity Left / Total Quantity · Diperbarui " +
-      (data.checkedAt ? new Date(data.checkedAt).toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"}) : new Date().toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"}));
+    note.textContent = stockLabel + " · Quantity Left / Total Quantity · " +
+      detailStockChangeLabel(change) + " · Diperbarui " +
+      new Date(checkedAt).toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"});
   } catch (error) {
     console.warn("Product stock check failed:", error);
     document.getElementById("productStockPanel").classList.add("unavailable");
