@@ -22,6 +22,7 @@ const quickViewFullLink = document.getElementById("quickViewFullLink");
 const quickViewStock = document.getElementById("quickViewStock");
 const quickViewStockValue = document.getElementById("quickViewStockValue");
 const quickViewStockNote = document.getElementById("quickViewStockNote");
+const quickGallery = {images:[],index:0};
 const ugcStockCache = new Map();
 const UGC_STOCK_REFRESH_MS = 60000;
 
@@ -215,8 +216,19 @@ function openQuickView(product) {
   }
   quickView.hidden = false;
   quickView.setAttribute("aria-hidden", "false");
+  loadQuickViewGallery(product);
   document.body.style.overflow = "hidden";
   quickViewClose.focus();
+}
+
+async function loadQuickViewGallery(product){
+ const section=document.getElementById("quickViewImageGallery"),img=document.getElementById("quickViewGalleryImage"),count=document.getElementById("quickViewGalleryCount"),prev=document.getElementById("quickViewGalleryPrev"),next=document.getElementById("quickViewGalleryNext");
+ section.hidden=true;quickGallery.images=[];quickGallery.index=0;
+ const {data,error}=await supabase.from("product_showcase_images").select("id,image_url,sort_order").eq("product_id",product.id).order("sort_order").order("created_at");
+ if(error||!data?.length||quickView.hidden)return;quickGallery.images=data;
+ const show=n=>{quickGallery.index=(n+data.length)%data.length;img.src=data[quickGallery.index].image_url;img.alt="Foto showcase "+product.title;count.textContent=(quickGallery.index+1)+" / "+data.length;prev.disabled=next.disabled=data.length<2;};
+ prev.onclick=()=>show(quickGallery.index-1);next.onclick=()=>show(quickGallery.index+1);
+ let x=null;img.ontouchstart=e=>x=e.touches[0].clientX;img.ontouchend=e=>{if(x===null)return;const delta=e.changedTouches[0].clientX-x;if(Math.abs(delta)>35)show(quickGallery.index+(delta<0?1:-1));x=null;};show(0);section.hidden=false;
 }
 
 function closeQuickView() {
