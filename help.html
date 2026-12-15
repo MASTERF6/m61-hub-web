@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b13">
+  <meta name="description" content="Pusat Bantuan M61 Hub — panduan akun, pembelian, voucher, dan akses produk.">
+  <title>Pusat Bantuan — M61 Hub</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <style>
+    :root{color-scheme:dark;--line:rgba(159,171,211,.15);--muted:#9aa4bd}
+    body{margin:0;background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18),transparent 38rem),#090b13;color:#f4f6ff;font-family:Inter,system-ui,sans-serif}
+    a{color:inherit;text-decoration:none}.top{border-bottom:1px solid var(--line);background:#090b13e8}.nav{width:min(1000px,calc(100% - 36px));height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{font-weight:900}.brand span{color:#a99aff}.navlinks{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#b8aaff}
+    .wrap{width:min(900px,calc(100% - 36px));margin:42px auto 70px}.eyebrow{color:#a99aff;font-size:10px;font-weight:800;letter-spacing:.15em}.wrap h1{font-size:clamp(30px,5vw,44px);margin:10px 0}.muted{color:var(--muted);font-size:13px;line-height:1.7}
+    .search{width:100%;min-height:48px;padding:12px 15px;border:1px solid #303b53;border-radius:11px;background:#090e19;color:#f4f6ff;font:inherit;margin:18px 0}
+    .categories{display:flex;gap:8px;flex-wrap:wrap;margin:5px 0 20px}.chip,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:#171d2e;color:#dce3f7;font-size:12px;cursor:pointer}.chip.active,.btn{background:linear-gradient(110deg,#8264ef,#527be9);border-color:transparent;color:white}
+    .faq{border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#171d2e,#0e1320);margin:10px 0;overflow:hidden}.faq summary{padding:17px;cursor:pointer;font-weight:700;font-size:14px;list-style:none}.faq summary::-webkit-details-marker{display:none}.faq summary:after{content:"+";float:right;color:#a99aff;font-size:18px}.faq[open] summary:after{content:"−"}.answer{padding:0 17px 17px;color:#b8c1d7;font-size:13px;line-height:1.8}.answer a{color:#b8aaff;text-decoration:underline}.empty{padding:22px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+    .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:28px}.quick a{padding:17px;border:1px solid var(--line);border-radius:12px;background:#ffffff06}.quick strong{display:block;margin-bottom:6px;font-size:13px}.quick span{font-size:12px;color:var(--muted)}
+    footer{padding:24px;text-align:center;color:#758099;font-size:11px;border-top:1px solid var(--line)}
+    @media(max-width:560px){.nav{height:auto;min-height:66px;padding:12px 0;align-items:flex-start;flex-direction:column}.navlinks{gap:12px}}
+  </style>
+</head>
+<body>
+  <header class="top"><nav class="nav"><a class="brand" href="./index.html">M61<span>HUB</span></a><div class="navlinks"><a href="./products.html">Produk</a><a href="./dashboard.html">Dashboard</a><a href="./library.html">My Library</a></div></nav></header>
+  <main class="wrap">
+    <div class="eyebrow">M61 HUB SUPPORT</div>
+    <h1>Pusat Bantuan</h1>
+    <p class="muted">Temukan jawaban tentang akun, pembelian, voucher, dan akses produk M61 Hub.</p>
+    <input id="faqSearch" class="search" type="search" placeholder="Cari pertanyaan, misalnya: pembayaran, voucher, akses..." aria-label="Cari pertanyaan bantuan">
+    <div id="faqCategories" class="categories" aria-label="Kategori bantuan"></div>
+    <section id="faqList" aria-live="polite"></section>
+    <div class="quick">
+      <a href="./products.html"><strong>Lihat Produk</strong><span>Jelajahi koleksi Free dan Paid.</span></a>
+      <a href="./cart.html"><strong>Keranjang</strong><span>Periksa produk yang akan dibeli.</span></a>
+      <a href="./library.html"><strong>My Library</strong><span>Lihat akses dan riwayat pesanan.</span></a>
+      <a href="./notifications.html"><strong>Notifikasi</strong><span>Lihat pembaruan pesanan dan akses.</span></a>
+    </div>
+  </main>
+  <footer>© 2026 M61 Hub. Built for the community.</footer>
+  <script type="module" src="./js/help.js?v=20261215-help-center"></script>
+</body>
+</html>
