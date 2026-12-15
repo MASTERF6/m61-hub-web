@@ -129,6 +129,16 @@
             <div class="field"><label for="category">Kategori</label><select id="category"><option value="utility">Utility</option><option value="gaming">Gaming</option><option value="development">Development</option><option value="ugc">UGC</option><option value="universal_game">Universal Game</option><option value="education">Education</option><option value="other">Lainnya</option></select></div>
             <div class="field full"><label for="shortDescription">Deskripsi singkat</label><input id="shortDescription" maxlength="180" placeholder="Ringkasan yang tampil di kartu katalog"></div>
             <div class="field full"><label for="description">Deskripsi lengkap</label><textarea id="description" maxlength="5000" placeholder="Jelaskan fungsi dan isi produk..."></textarea></div>
+            <div class="field"><label for="gameUrl">Link game (opsional)</label><input id="gameUrl" type="url" placeholder="https://www.roblox.com/games/..."><p class="hint">Link menuju game atau halaman demo.</p></div>
+            <div class="field"><label for="itemUrl">Link item (opsional)</label><input id="itemUrl" type="url" placeholder="https://www.roblox.com/catalog/..."><p class="hint">Link menuju item yang berkaitan dengan produk.</p></div>
+            <div class="field full">
+              <label for="showcaseVideoFile">Video showcase (opsional)</label>
+              <input id="showcaseVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+              <p class="hint">MP4, WebM, atau MOV maksimal 50 MB. Simpan produk terlebih dahulu, lalu unggah video showcase.</p>
+              <div id="showcaseVideoPreviewWrap" class="hidden" style="margin-top:10px"><video id="showcaseVideoPreview" controls playsinline style="display:block;width:100%;max-width:520px;max-height:260px;background:#05070c;border:1px solid var(--line);border-radius:10px"></video></div>
+              <button class="btn" id="uploadShowcaseVideoButton" type="button" disabled style="margin-top:10px">Unggah video showcase</button>
+              <p class="hint" id="showcaseVideoStatus">Simpan produk terlebih dahulu untuk mengaktifkan upload video.</p>
+            </div>
             <div class="field"><label for="accessType">Tipe akses</label><select id="accessType"><option value="free">Gratis</option><option value="premium">Paid</option></select></div>
             <div class="field"><label for="price">Harga (IDR)</label><input id="price" type="number" min="0" step="1000" value="0" inputmode="numeric"></div>
             <div class="field"><label for="status">Status publikasi</label><select id="status"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
@@ -203,7 +213,7 @@
       <p class="hint" id="statsUpdatedAt"></p>
     </section>
   </main>
-  <script type="module" src="./js/admin.js?v=20261215-live4"></script>
+  <script type="module" src="./js/admin.js?v=20261215-showcase1"></script>
   <script type="module" src="./js/admin-stats.js"></script>
 </body>
 </html>
