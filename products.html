@@ -31,6 +31,30 @@
     .state{padding:22px;border:1px dashed var(--line);border-radius:13px;color:var(--muted);text-align:center;line-height:1.7}
     footer{border-top:1px solid var(--line);padding:24px;text-align:center;color:#758099;font-size:11px}
     @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.grid{grid-template-columns:1fr}.navlinks{gap:12px;font-size:11px}.hero{padding-top:42px}}
+
+    /* Product quick-view modal */
+    .quick-view[hidden]{display:none!important}
+    .quick-view{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:22px;background:rgba(3,5,12,.82);backdrop-filter:blur(10px)}
+    .quick-view-dialog{position:relative;width:min(900px,100%);max-height:min(88vh,850px);overflow:auto;border:1px solid rgba(166,174,220,.24);border-radius:22px;background:linear-gradient(145deg,#171d2e,#0b101c);box-shadow:0 28px 100px #000a}
+    .quick-view-close{position:absolute;top:14px;right:14px;z-index:2;width:42px;height:42px;border:1px solid #ffffff35;border-radius:50%;background:#080c18d9;color:#fff;font-size:24px;cursor:pointer}
+    .quick-view-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+    .quick-view-visual{min-height:360px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 70% 20%,#8066ff70,transparent 48%),linear-gradient(130deg,#252448,#172c43)}
+    .quick-view-visual img{width:100%;height:100%;min-height:360px;max-height:560px;object-fit:cover}
+    .quick-view-mark{width:94px;height:94px;display:grid;place-items:center;border:1px solid #ffffff40;border-radius:28px;background:#ffffff18;font-size:34px;font-weight:950}
+    .quick-view-content{padding:clamp(24px,4vw,42px);display:flex;flex-direction:column;align-items:flex-start}
+    .quick-view-meta{display:flex;gap:9px;flex-wrap:wrap;color:#c3b8ff;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .quick-view-content h2{margin:16px 0 10px;font-size:clamp(26px,4vw,38px);line-height:1.2;letter-spacing:-.035em;font-weight:900;color:#fff}
+    .quick-view-description{margin:0;color:#e0e6f5;font-size:15px;line-height:1.9;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+    .quick-view-price{margin:22px 0 6px;color:#d4caff;font-size:22px;font-weight:900}
+    .quick-view-short{margin:0 0 14px;color:#b9c4dc;font-size:14px;line-height:1.75;font-weight:600}
+    .quick-view-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+    .quick-view-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:11px;background:linear-gradient(110deg,#8264ef,#527be9);color:#fff;font-size:13px;font-weight:850}
+    .quick-view-hint{margin-top:14px;color:#98a5bf;font-size:12px;line-height:1.6}
+    .body h2{font-size:17px;font-weight:850;line-height:1.35;color:#f6f7ff}
+    .body .meta{font-size:10px;font-weight:800}
+    .detail-trigger{border:1px solid #a99aff55;cursor:pointer}
+    @media(max-width:680px){.quick-view{padding:10px}.quick-view-layout{grid-template-columns:1fr}.quick-view-visual,.quick-view-visual img{min-height:210px;max-height:280px}.quick-view-content{padding:22px}.quick-view-dialog{max-height:92vh}}
+
   </style>
 </head>
 <body>
@@ -55,7 +79,27 @@
       <div id="productGrid" class="grid" hidden></div>
     </section>
   </main>
+
+  <section id="quickView" class="quick-view" hidden aria-hidden="true">
+    <div class="quick-view-dialog" role="dialog" aria-modal="true" aria-labelledby="quickViewTitle">
+      <button id="quickViewClose" class="quick-view-close" type="button" aria-label="Tutup detail">×</button>
+      <div class="quick-view-layout">
+        <div id="quickViewVisual" class="quick-view-visual"><span class="quick-view-mark">M61</span></div>
+        <div class="quick-view-content">
+          <div id="quickViewMeta" class="quick-view-meta"></div>
+          <h2 id="quickViewTitle"></h2>
+          <p id="quickViewShort" class="quick-view-short"></p>
+          <p id="quickViewDescription" class="quick-view-description"></p>
+          <div id="quickViewPrice" class="quick-view-price"></div>
+          <div class="quick-view-actions">
+            <a id="quickViewFullLink" href="./products.html">Lihat Detail &amp; Beli</a>
+          </div>
+          <p class="quick-view-hint">Klik tombol di atas untuk membuka halaman produk lengkap, termasuk pilihan beli, keranjang, ulasan, dan akses produk.</p>
+        </div>
+      </div>
+    </div>
+  </section>
   <footer>© 2026 M61 Hub. Built for the community.</footer>
-  <script type="module" src="./js/products.js"></script>
+  <script type="module" src="./js/products.js?v=20261215-quickview1"></script>
 </body>
 </html>
