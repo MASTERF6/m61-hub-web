@@ -6,6 +6,10 @@ const search = document.getElementById("search");
 const typeFilter = document.getElementById("type");
 const categoryFilter = document.getElementById("category");
 const typeChips = [...document.querySelectorAll("[data-type-chip]")];
+const recentlyViewedSection = document.getElementById("recentlyViewedSection");
+const recentlyViewedGrid = document.getElementById("recentlyViewedGrid");
+const RECENTLY_VIEWED_KEY = "m61hub_recently_viewed";
+const RECENTLY_VIEWED_LIMIT = 8;
 
 let products = [];
 let chipType = "all";
@@ -158,7 +162,30 @@ async function updateStockElement(itemUrl, valueElement, noteElement, container,
 }
 
 
+function recordRecentlyViewed(product) {
+  let ids = [];
+  try { ids = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || "[]"); } catch {}
+  ids = [product.id, ...ids.filter(id => id !== product.id)].slice(0, RECENTLY_VIEWED_LIMIT);
+  try { localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(ids)); } catch {}
+  renderRecentlyViewed();
+}
+
+function renderRecentlyViewed() {
+  if (!recentlyViewedSection || !recentlyViewedGrid) return;
+  let ids = [];
+  try { ids = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || "[]"); } catch {}
+  const recent = ids.map(id => products.find(product => product.id === id)).filter(Boolean);
+  recentlyViewedGrid.replaceChildren(...recent.map(createProductCard));
+  recentlyViewedSection.hidden = recent.length === 0;
+}
+
+document.getElementById("clearRecentlyViewed")?.addEventListener("click", () => {
+  try { localStorage.removeItem(RECENTLY_VIEWED_KEY); } catch {}
+  renderRecentlyViewed();
+});
+
 function openQuickView(product) {
+  recordRecentlyViewed(product);
   quickViewMeta.textContent = formatCategory(product.category) + " · " +
     (product.access_type === "free" ? "Free access" : "Paid access");
   quickViewTitle.textContent = product.title || "Produk M61 Hub";
@@ -397,6 +424,7 @@ async function loadProducts() {
     if (error) throw error;
     products = data || [];
     render();
+    renderRecentlyViewed();
   } catch (error) {
     console.error("Catalog load failed:", error);
     state.hidden = false;
