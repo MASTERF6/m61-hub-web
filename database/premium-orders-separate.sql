@@ -42,7 +42,7 @@ create index if not exists premium_orders_buyer_email_idx
   on public.premium_orders using btree (lower(buyer_email));
 
 -- Enable Realtime for buyer order-history updates when the project publication exists.
-do $
+do $m61$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
@@ -54,7 +54,7 @@ begin
     alter publication supabase_realtime add table public.premium_orders;
   end if;
 end;
-$;
+$m61$;
 
 create table if not exists public.product_entitlements (
   id uuid primary key default gen_random_uuid(),
