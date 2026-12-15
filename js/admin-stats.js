@@ -4,6 +4,7 @@ const grid = document.getElementById("adminStatsGrid");
 const message = document.getElementById("statsMessage");
 const topList = document.getElementById("topProductsList");
 const updatedAt = document.getElementById("statsUpdatedAt");
+const trendContainer = document.getElementById("salesTrend");
 const reloadButton = document.getElementById("reloadStatsButton");
 
 function formatMoney(value) {
@@ -24,6 +25,34 @@ function statCard(label,value,note) {
   card.append(name,number,detail);
   return card;
 }
+function showSalesTrend(orders) {
+  if (!trendContainer) return;
+  trendContainer.replaceChildren();
+  const days = [];
+  for (let i=6;i>=0;i--) {
+    const date = new Date();
+    date.setHours(0,0,0,0);
+    date.setDate(date.getDate()-i);
+    days.push({date,label:date.toLocaleDateString("id-ID",{day:"2-digit",month:"short"}),revenue:0,count:0});
+  }
+  for (const order of orders) {
+    if (order.status !== "approved") continue;
+    const day = days.find(item => item.date.toDateString() === new Date(order.created_at).toDateString());
+    if (day) { day.revenue += Number(order.amount_idr || 0); day.count++; }
+  }
+  const max = Math.max(1,...days.map(day=>day.revenue));
+  for (const day of days) {
+    const row=document.createElement("div");
+    row.style.cssText="display:grid;grid-template-columns:64px minmax(0,1fr) minmax(80px,auto);gap:10px;align-items:center;font-size:11px";
+    const label=document.createElement("span"); label.textContent=day.label; label.style.color="#9aa4bd";
+    const track=document.createElement("div"); track.style.cssText="height:12px;border-radius:99px;background:#202940;overflow:hidden";
+    const bar=document.createElement("div"); bar.style.cssText="height:100%;width:"+Math.round(day.revenue/max*100)+"%;border-radius:99px;background:linear-gradient(90deg,#8264ef,#527be9)";
+    track.append(bar);
+    const value=document.createElement("strong"); value.textContent=day.revenue ? formatMoney(day.revenue) : "—"; value.style.textAlign="right";
+    row.append(label,track,value); trendContainer.append(row);
+  }
+}
+
 function showTopProducts(orders,products) {
   topList.replaceChildren();
   const productNames=new Map((products||[]).map(p=>[p.id,p.title]));
@@ -89,6 +118,12 @@ async function loadStats(){
   const pending=orders.filter(o=>o.status==="pending");
   const rejected=orders.filter(o=>o.status==="rejected");
   const revenue=approved.reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const start7 = new Date(today); start7.setDate(start7.getDate()-6);
+  const revenue7 = approved.filter(o=>new Date(o.created_at)>=start7).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
+  const revenue30 = approved.filter(o=>Date.now()-new Date(o.created_at).getTime()<=30*86400000).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
+  const averageOrder = approved.length ? revenue/approved.length : 0;
+  const conversion = orders.length ? approved.length/orders.length*100 : 0;
   const now=Date.now();
   const activeAccess=access.filter(e=>!e.expires_at||new Date(e.expires_at).getTime()>now).length;
   const activeProducts=products.filter(p=>p.status==="published").length;
@@ -102,6 +137,10 @@ async function loadStats(){
     ["Produk terbit",String(activeProducts),premiumProducts+" produk premium"],
     ["Total pesanan",String(orders.length),pending.length+" menunggu · "+approved.length+" disetujui"],
     ["Omzet disetujui",formatMoney(revenue),approved.length+" pesanan disetujui"],
+    ["Omzet 7 hari",formatMoney(revenue7),"Dari pesanan yang disetujui"],
+    ["Omzet 30 hari",formatMoney(revenue30),"Dari pesanan yang disetujui"],
+    ["Rata-rata pesanan",formatMoney(averageOrder),"Nilai rata-rata pesanan disetujui"],
+    ["Approval rate",conversion.toFixed(1)+"%","Persentase pesanan yang disetujui"],
     ["Akses aktif",String(activeAccess),accessQ.error?"Data akses tidak tersedia":"Termasuk akses tanpa batas"],
     ["Review",reviewsQ.error?"—":String(reviewsQ.count??0),avgRating===null?"Belum ada rating":"Rata-rata "+avgRating+"/5"],
     ["Pesanan ditolak",String(rejected.length),"Pesanan berstatus rejected"],
@@ -109,6 +148,7 @@ async function loadStats(){
   ];
   stats.forEach(([label,value,note])=>grid.append(statCard(label,value,note)));
   showTopProducts(orders,products);
+  showSalesTrend(orders);
   const warnings=[];
   if(usersQ.error) warnings.push("akun");
   if(accessQ.error) warnings.push("akses");
