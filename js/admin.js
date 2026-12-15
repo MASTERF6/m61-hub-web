@@ -975,6 +975,32 @@ document.getElementById("reloadOrdersButton").addEventListener("click", async ()
   try { await loadOrders(); } catch (error) { ordersMessage.textContent = "Gagal memuat pesanan: " + error.message; }
 });
 
+async function startAdminDataLiveUpdates(){
+  const {data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError||!user){console.warn("Admin data live: session unavailable",authError);return;}
+  let refreshing=false;
+  const refresh=async()=>{
+    if(refreshing||document.visibilityState==="hidden")return;
+    refreshing=true;
+    try{
+      const jobs=[["products",loadProducts],["users",loadUsers],["issues",loadIssueReports],["reviews",loadAdminReviews]];
+      const results=await Promise.allSettled(jobs.map(([,fn])=>fn()));
+      results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Admin live refresh failed:",jobs[index][0],result.reason)});
+    }finally{refreshing=false;}
+  };
+  const channel=supabase.channel("admin-data-live:"+user.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"products"},refresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},refresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"issue_reports"},refresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"product_reviews"},refresh)
+    .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Admin data Realtime status:",status);if(status==="SUBSCRIBED")refresh()});
+  const pollId=window.setInterval(refresh,10000);
+  const onVisible=()=>{if(document.visibilityState==="visible")refresh()};
+  document.addEventListener("visibilitychange",onVisible);
+  window.addEventListener("beforeunload",()=>{window.clearInterval(pollId);document.removeEventListener("visibilitychange",onVisible);supabase.removeChannel(channel)});
+  console.info("Admin data live updates initialized.",{intervalMs:10000});
+}
+
 async function startAdminOrderLiveUpdates(){
   if(!ordersList || document.querySelector(".dashboard-container")) return;
   const {data:{user},error:authError}=await supabase.auth.getUser();
@@ -1040,5 +1066,6 @@ initialize().then(async () => {
     }
     try { await loadIssueReports(); } catch (error) { issuesMessage.textContent = "Gagal memuat laporan: " + error.message; }
     try { await loadAdminReviews(); } catch (error) { reviewsAdminMessage.textContent = "Gagal memuat review: " + error.message; }
+    try { await startAdminDataLiveUpdates(); } catch (error) { console.warn("Admin data live setup failed:",error); }
   }
 });
