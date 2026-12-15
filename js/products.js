@@ -19,6 +19,101 @@ const quickViewShort = document.getElementById("quickViewShort");
 const quickViewDescription = document.getElementById("quickViewDescription");
 const quickViewPrice = document.getElementById("quickViewPrice");
 const quickViewFullLink = document.getElementById("quickViewFullLink");
+const quickViewStock = document.getElementById("quickViewStock");
+const quickViewStockValue = document.getElementById("quickViewStockValue");
+const quickViewStockNote = document.getElementById("quickViewStockNote");
+const ugcStockCache = new Map();
+const UGC_STOCK_REFRESH_MS = 60000;
+
+function getRobloxAssetId(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (!["roblox.com", "www.roblox.com"].includes(url.hostname.toLowerCase())) return null;
+    const match = url.pathname.match(/^\\/catalog\\/(\\d+)(?:\\/|$)/i);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchUgcStock(itemUrl, force = false) {
+  const assetId = getRobloxAssetId(itemUrl);
+  if (!assetId) return { status: "unavailable", message: "Link item Roblox tidak dikenali." };
+  const cached = ugcStockCache.get(assetId);
+  if (!force && cached && Date.now() - cached.checkedAt < UGC_STOCK_REFRESH_MS) return cached;
+  if (cached?.promise) return cached.promise;
+
+  const promise = (async () => {
+    try {
+      const endpoint = "https://catalog.roblox.com/v1/catalog/items/" +
+        encodeURIComponent(assetId) + "/details?itemType=Asset";
+      const response = await fetch(endpoint, {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("Roblox API HTTP " + response.status);
+      const data = await response.json();
+      const total = Number(data.totalQuantity);
+      const remaining = Number(data.unitsAvailableForConsumption);
+      if (!Number.isFinite(total) || !Number.isFinite(remaining) || total < 0 || remaining < 0) {
+        const result = { status: "unavailable", message: "Roblox tidak menyediakan data stok untuk item ini.", checkedAt: Date.now() };
+        ugcStockCache.set(assetId, result);
+        return result;
+      }
+      const result = {
+        status: "available",
+        total,
+        remaining,
+        name: data.name || "",
+        checkedAt: Date.now()
+      };
+      ugcStockCache.set(assetId, result);
+      return result;
+    } catch (error) {
+      console.warn("Roblox UGC stock check failed:", error);
+      const result = {
+        status: "unavailable",
+        message: "Data stok tidak dapat dimuat saat ini.",
+        checkedAt: Date.now()
+      };
+      ugcStockCache.set(assetId, result);
+      return result;
+    }
+  })();
+  ugcStockCache.set(assetId, { status: "loading", promise });
+  return promise;
+}
+
+function formatStockNumber(value) {
+  return new Intl.NumberFormat("id-ID").format(value);
+}
+
+async function updateStockElement(itemUrl, valueElement, noteElement, container, compact = false) {
+  if (!itemUrl) {
+    container.hidden = true;
+    return;
+  }
+  container.hidden = false;
+  container.classList.add("loading");
+  container.classList.remove("unavailable");
+  valueElement.textContent = "Memuat stok...";
+  noteElement.textContent = "Memeriksa data dari Roblox.";
+  const result = await fetchUgcStock(itemUrl);
+  if (!container.isConnected) return;
+  container.classList.remove("loading");
+  if (result.status !== "available") {
+    container.classList.add("unavailable");
+    valueElement.textContent = "Tidak tersedia";
+    noteElement.textContent = result.message || "Roblox tidak menyediakan data stok.";
+    return;
+  }
+  valueElement.textContent = formatStockNumber(result.remaining) + " / " + formatStockNumber(result.total);
+  noteElement.textContent = "Quantity Left / Total Quantity · Diperbarui " +
+    new Date(result.checkedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+}
+
 
 function openQuickView(product) {
   quickViewMeta.textContent = formatCategory(product.category) + " · " +
@@ -56,6 +151,12 @@ function openQuickView(product) {
   quickViewPrice.textContent = formatPrice(product);
   quickViewPrice.className = "quick-view-price " + (product.access_type === "free" ? "free" : "premium");
   quickViewFullLink.href = "./product.html?slug=" + encodeURIComponent(product.slug);
+  updateStockElement(
+    product.category === "ugc" ? product.item_url : null,
+    quickViewStockValue,
+    quickViewStockNote,
+    quickViewStock
+  );
   quickViewVisual.replaceChildren();
   const coverUrl = safeCoverUrl(product.cover_url);
   if (coverUrl) {
@@ -175,6 +276,18 @@ function createProductCard(product) {
   openLabel.textContent = "Lihat produk →";
 
   bottom.append(price, openLabel);
+
+  if (product.category === "ugc" && product.item_url) {
+    const stock = document.createElement("div");
+    stock.className = "ugc-stock loading";
+    const label = document.createElement("small");
+    label.textContent = "LIVE ROBLOX STOCK";
+    const value = document.createElement("strong");
+    value.textContent = "Memuat...";
+    stock.append(label, value);
+    info.append(stock);
+    updateStockElement(product.item_url, value, label, stock, true);
+  }
   info.append(meta, title, description, bottom);
   card.append(cover, info);
 
@@ -254,6 +367,16 @@ const catalogChannel=supabase.channel("catalog-live")
   .on("postgres_changes",{event:"*",schema:"public",table:"products",filter:"status=eq.published"},refreshCatalog)
   .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Catalog Realtime:",status);if(status==="SUBSCRIBED")refreshCatalog()});
 const catalogPoll=window.setInterval(refreshCatalog,15000);
+const ugcStockPoll=window.setInterval(()=>{
+  if(document.visibilityState==="hidden")return;
+  for(const product of products){
+    if(product.category==="ugc" && product.item_url){
+      const id=getRobloxAssetId(product.item_url);
+      if(id) ugcStockCache.delete(id);
+    }
+  }
+  render();
+},UGC_STOCK_REFRESH_MS);
 const onCatalogVisible=()=>{if(document.visibilityState==="visible")refreshCatalog()};
 document.addEventListener("visibilitychange",onCatalogVisible);
-window.addEventListener("beforeunload",()=>{window.clearInterval(catalogPoll);document.removeEventListener("visibilitychange",onCatalogVisible);supabase.removeChannel(catalogChannel)});
+window.addEventListener("beforeunload",()=>{window.clearInterval(catalogPoll);window.clearInterval(ugcStockPoll);document.removeEventListener("visibilitychange",onCatalogVisible);supabase.removeChannel(catalogChannel)});
