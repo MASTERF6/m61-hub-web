@@ -268,6 +268,8 @@ async function saveProduct(event) {
     access_type: fields.accessType.value,
     price_idr: fields.accessType.value === "free" ? 0 : Number(fields.price.value),
     cover_url: fields.coverUrl.value.trim() || null,
+    game_url: fields.gameUrl.value.trim() || null,
+    item_url: fields.itemUrl.value.trim() || null,
     status: fields.status.value
   };
 
