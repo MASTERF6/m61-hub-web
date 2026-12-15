@@ -192,3 +192,12 @@ typeChips.forEach((chip) => {
 });
 
 loadProducts();
+let catalogRefreshing=false;
+const refreshCatalog=async()=>{if(catalogRefreshing||document.visibilityState==="hidden")return;catalogRefreshing=true;try{await loadProducts()}finally{catalogRefreshing=false}};
+const catalogChannel=supabase.channel("catalog-live")
+  .on("postgres_changes",{event:"*",schema:"public",table:"products",filter:"status=eq.published"},refreshCatalog)
+  .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Catalog Realtime:",status);if(status==="SUBSCRIBED")refreshCatalog()});
+const catalogPoll=window.setInterval(refreshCatalog,15000);
+const onCatalogVisible=()=>{if(document.visibilityState==="visible")refreshCatalog()};
+document.addEventListener("visibilitychange",onCatalogVisible);
+window.addEventListener("beforeunload",()=>{window.clearInterval(catalogPoll);document.removeEventListener("visibilitychange",onCatalogVisible);supabase.removeChannel(catalogChannel)});
