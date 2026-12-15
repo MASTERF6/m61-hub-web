@@ -57,7 +57,7 @@ async function loadDetail() {
     document.title = product.title + " — M61 Hub";
     document.getElementById("productCategory").textContent = formatCategory(product.category);
     document.getElementById("productAccess").textContent =
-      product.access_type === "free" ? "Free product" : "Premium product";
+      product.access_type === "free" ? "Free product" : "Paid product";
     document.getElementById("productTitle").textContent = product.title;
     document.getElementById("productDescription").textContent =
       product.description || product.short_description || "Belum ada deskripsi.";
@@ -129,7 +129,7 @@ async function loadPremiumAccess(product) {
     if (entitlementActive) {
       const notice = document.createElement("div");
       notice.className = "notice";
-      notice.textContent = "Akses premium aktif untuk akun " + user.email + ". Konten produk tersedia di bawah ini.";
+      notice.textContent = "Akses Paid aktif untuk akun " + user.email + ". Konten produk tersedia di bawah ini.";
       accessArea.append(notice);
       await loadFreeDelivery(product.id);
       return;
@@ -138,7 +138,7 @@ async function loadPremiumAccess(product) {
 
   const notice = document.createElement("div");
   notice.className = "notice";
-  notice.textContent = "Pilih Tambah ke Keranjang atau Beli Sekarang. Untuk pembelian langsung, periksa voucher dan konfirmasi terlebih dahulu. Pembayaran tetap diverifikasi manual oleh admin.";
+  notice.textContent = "Pilih Tambah ke Keranjang atau Beli Sekarang. Periksa voucher dan konfirmasi terlebih dahulu. Pembayaran diverifikasi manual oleh admin.";
 
   const actions = document.createElement("div");
   actions.style.display = "flex";
@@ -333,23 +333,10 @@ async function loadPremiumAccess(product) {
     }
 
     orderCreated = true;
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
-    const message = [
-      "Halo Admin M61 Hub, saya ingin konfirmasi pembayaran pesanan.",
-      "Email akun: " + (currentUser?.email || ""),
-      "Produk: " + product.title,
-      "Checkout Group ID: " + data.cart_group_id,
-      "Order IDs: " + (data.order_ids || []).join(", "),
-      "Subtotal: " + money(data.subtotal_idr),
-      "Diskon voucher: " + money(data.discount_idr),
-      "Kode voucher: " + (data.coupon_code || "Tidak ada"),
-      "Total: " + money(data.total_idr),
-      "Mohon arahan pembayaran. Terima kasih."
-    ].join("\n");
-
+    orderCreated = true;
     checkoutPanel.replaceChildren();
     const success = document.createElement("p");
-    success.textContent = "Pesanan berhasil dibuat dengan status menunggu konfirmasi pembayaran. WhatsApp tidak dibuka otomatis.";
+    success.textContent = "Pesanan berhasil dibuat dan menunggu konfirmasi pembayaran admin. Tidak ada pengalihan ke WhatsApp.";
     const orderInfo = document.createElement("p");
     orderInfo.className = "feedback-note";
     orderInfo.textContent = "ID checkout: " + data.cart_group_id + " · Total: " + money(data.total_idr);
@@ -357,13 +344,7 @@ async function loadPremiumAccess(product) {
     libraryLink.className = "button";
     libraryLink.href = "./library.html";
     libraryLink.textContent = "Lihat status pesanan di My Library";
-    const whatsapp = document.createElement("a");
-    whatsapp.className = "button";
-    whatsapp.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
-    whatsapp.target = "_blank";
-    whatsapp.rel = "noopener noreferrer";
-    whatsapp.textContent = "Konfirmasi pembayaran via WhatsApp (opsional)";
-    checkoutPanel.append(success, orderInfo, libraryLink, whatsapp);
+    checkoutPanel.append(success, orderInfo, libraryLink);
     addToCart.disabled = true;
     buyNow.textContent = "Pesanan Dibuat";
   });
