@@ -12,6 +12,7 @@ body{margin:0;background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18)
 .top{border-bottom:1px solid var(--line)}.nav{width:min(1100px,calc(100% - 36px));height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:900;color:white;text-decoration:none}.brand span{color:#a99aff}.nav a:last-child{color:#b8aaff;text-decoration:none;font-size:12px}
 .wrap{width:min(1100px,calc(100% - 36px));margin:36px auto 70px}.muted{color:var(--muted);font-size:13px;line-height:1.7}.grid{display:grid;grid-template-columns:minmax(260px,.75fr) minmax(0,1.5fr);gap:16px;align-items:start}.panel{border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#171d2e,#0e1320);padding:18px;margin-top:14px;min-width:0}.panel h2{font-size:16px;margin:0 0 14px}.field{margin:12px 0}.field label{display:block;font-size:12px;color:#b8c1d7;font-weight:700;margin-bottom:7px}.field textarea,.field select{width:100%;box-sizing:border-box;min-height:42px;padding:11px;border:1px solid #303b53;border-radius:9px;background:#090e19;color:#f4f6ff;font:inherit;font-size:12px}.field textarea{min-height:100px;resize:vertical;line-height:1.6}.field input[type=file]{display:block;max-width:100%;margin-top:10px;color:#b8c1d7;font-size:12px}.btn{min-height:39px;padding:0 14px;border:0;border-radius:8px;background:linear-gradient(110deg,#8264ef,#527be9);color:white;font-weight:750;font-size:11px;cursor:pointer}.btn:disabled{opacity:.5}.ticket{display:block;width:100%;text-align:left;background:#0b101c;border:1px solid var(--line);border-radius:10px;padding:12px;color:white;margin:7px 0;cursor:pointer}.ticket.active{border-color:#9274ff}.ticket strong{display:block;font-size:12px}.ticket small{display:block;color:var(--muted);margin-top:5px;font-size:10px}.messages{display:flex;flex-direction:column;gap:10px;margin:14px 0;max-height:560px;min-height:220px;overflow:auto;padding:14px;background:radial-gradient(ellipse at top,#17223a,#080d17);border:1px solid var(--line);border-radius:14px}.bubble{max-width:min(82%,560px);align-self:flex-start;padding:12px;border-radius:14px 14px 14px 4px;background:#0b101c;border:1px solid var(--line);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{align-self:flex-start}.bubble:not(.user){align-self:flex-end;background:#211d3a;border-color:#55458f;border-radius:14px 14px 4px 14px}.bubble small{display:block;color:#a99aff;margin-bottom:6px}.chat-image{display:block;max-width:min(100%,360px);max-height:300px;object-fit:contain;border-radius:10px;margin-top:8px;border:1px solid var(--line)}.message{font-size:12px;line-height:1.6;margin-top:10px;color:#a5efc8}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.nav{height:auto;min-height:66px}}
+.typing-indicator{min-height:18px;padding:0 4px;color:#a99aff;font-size:11px;font-style:italic}
 </style>
 </head>
 <body>
@@ -28,7 +29,7 @@ body{margin:0;background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18)
 <section class="panel">
 <h2 id="ticketTitle">Percakapan</h2>
 <div id="ticketMeta" class="muted">Pilih tiket dari daftar untuk melihat percakapan.</div>
-<div id="messages" class="messages">Belum ada tiket dipilih.</div>
+<div id="typingIndicator" class="typing-indicator" aria-live="polite"></div><div id="messages" class="messages">Belum ada tiket dipilih.</div>
 <form id="replyForm" hidden>
 <div class="field"><label for="reply">Balasan admin</label><textarea id="reply" maxlength="5000" placeholder="Tulis balasan..."></textarea><input id="replyImage" type="file" accept="image/jpeg,image/png,image/webp"></div>
 <div class="field"><label for="status">Status tiket</label><select id="status"><option value="open">Terbuka</option><option value="in_progress">Sedang diproses</option><option value="answered">Dijawab</option><option value="closed">Ditutup</option></select></div>
@@ -38,6 +39,6 @@ body{margin:0;background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18)
 </section>
 </div>
 </main>
-<script type="module" src="./js/admin-support.js?v=20261215-chat-images-fix"></script>
+<script type="module" src="./js/admin-support.js?v=20261215-realtime-chat"></script>
 </body>
 </html>
