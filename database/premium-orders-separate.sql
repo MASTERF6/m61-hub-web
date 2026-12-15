@@ -1,8 +1,127 @@
 -- M61 Hub: isolated premium order system.
+
 -- Safe for projects where public.orders already belongs to the legacy store.
 -- This migration NEVER alters, renames, or deletes public.orders.
 -- Run in Supabase SQL Editor after marketplace.sql, product-delivery.sql,
 -- the profiles/is_admin setup, and the coupon preview function.
+
+-- Voucher storage used by the admin voucher page.
+create table if not exists public.vouchers (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  discount_type text not null check (discount_type in ('percent','fixed')),
+  discount_value integer not null check (discount_value > 0),
+  min_subtotal_idr integer not null default 0 check (min_subtotal_idr >= 0),
+  max_discount_idr integer,
+  max_redemptions integer,
+  redemption_count integer not null default 0,
+  starts_at timestamptz,
+  expires_at timestamptz,
+  is_active boolean not null default true,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.vouchers
+  add column if not exists code text,
+  add column if not exists discount_type text not null default 'percent',
+  add column if not exists discount_value integer not null default 1,
+  add column if not exists min_subtotal_idr integer not null default 0,
+  add column if not exists max_discount_idr integer,
+  add column if not exists max_redemptions integer,
+  add column if not exists redemption_count integer not null default 0,
+  add column if not exists starts_at timestamptz,
+  add column if not exists expires_at timestamptz,
+  add column if not exists is_active boolean not null default true,
+  add column if not exists created_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now();
+
+create unique index if not exists vouchers_code_unique_idx
+  on public.vouchers (upper(code));
+
+alter table public.vouchers enable row level security;
+drop policy if exists "M61 admins manage vouchers" on public.vouchers;
+create policy "M61 admins manage vouchers"
+  on public.vouchers for all to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+grant select, insert, update, delete on public.vouchers to authenticated;
+
+-- Recalculate vouchers on the server; the browser never supplies a discount amount.
+create or replace function public.preview_cart_coupon(
+  p_product_ids uuid[],
+  p_coupon_code text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $m61$
+declare
+  v_voucher public.vouchers%rowtype;
+  v_count integer;
+  v_subtotal integer;
+  v_discount integer;
+begin
+  if p_product_ids is null or cardinality(p_product_ids) < 1 or cardinality(p_product_ids) > 20 then
+    raise exception 'Keranjang harus berisi 1 sampai 20 produk.';
+  end if;
+  if nullif(btrim(p_coupon_code), '') is null then
+    raise exception 'Masukkan kode voucher.';
+  end if;
+
+  select count(*), coalesce(sum(p.price_idr),0)
+    into v_count, v_subtotal
+  from public.products p
+  where p.id = any(p_product_ids)
+    and p.status = 'published'
+    and p.access_type = 'premium';
+
+  if v_count <> cardinality(p_product_ids) then
+    raise exception 'Produk dalam keranjang tidak valid.';
+  end if;
+
+  select * into v_voucher
+  from public.vouchers
+  where upper(code) = upper(btrim(p_coupon_code))
+    and is_active = true;
+
+  if not found then raise exception 'Voucher tidak ditemukan atau tidak aktif.'; end if;
+  if v_voucher.starts_at is not null and v_voucher.starts_at > now() then
+    raise exception 'Voucher belum mulai berlaku.';
+  end if;
+  if v_voucher.expires_at is not null and v_voucher.expires_at <= now() then
+    raise exception 'Masa berlaku voucher sudah berakhir.';
+  end if;
+  if v_voucher.max_redemptions is not null
+     and v_voucher.redemption_count >= v_voucher.max_redemptions then
+    raise exception 'Kuota voucher sudah habis.';
+  end if;
+  if v_subtotal < v_voucher.min_subtotal_idr then
+    raise exception 'Subtotal belum memenuhi minimum belanja voucher.';
+  end if;
+
+  if v_voucher.discount_type = 'percent' then
+    v_discount := round(v_subtotal::numeric * v_voucher.discount_value / 100)::integer;
+  else
+    v_discount := v_voucher.discount_value;
+  end if;
+  if v_voucher.max_discount_idr is not null then
+    v_discount := least(v_discount, v_voucher.max_discount_idr);
+  end if;
+  v_discount := least(v_subtotal, greatest(0, v_discount));
+
+  return jsonb_build_object(
+    'coupon_code', upper(btrim(p_coupon_code)),
+    'subtotal_idr', v_subtotal,
+    'discount_idr', v_discount,
+    'total_after_discount_idr', v_subtotal - v_discount
+  );
+end;
+$m61$;
+
+revoke all on function public.preview_cart_coupon(uuid[], text) from public;
+grant execute on function public.preview_cart_coupon(uuid[], text) to anon, authenticated;
 
 create table if not exists public.premium_orders (
   id uuid primary key default gen_random_uuid(),
@@ -122,6 +241,7 @@ declare
   v_email text := auth.jwt() ->> 'email';
   v_group_id uuid := gen_random_uuid();
   v_preview jsonb;
+  v_voucher public.vouchers%rowtype;
   v_subtotal integer := 0;
   v_discount integer := 0;
   v_remaining_discount integer := 0;
@@ -170,7 +290,25 @@ begin
   end if;
 
   if nullif(btrim(p_coupon_code), '') is not null then
-    v_preview := to_jsonb(public.preview_cart_coupon(p_product_ids, upper(btrim(p_coupon_code))));
+    -- Serialize redemptions so simultaneous checkouts cannot exceed the voucher quota.
+    select * into v_voucher
+    from public.vouchers
+    where upper(code) = upper(btrim(p_coupon_code))
+    for update;
+    if not found then raise exception 'Voucher tidak ditemukan.'; end if;
+    if not v_voucher.is_active then raise exception 'Voucher tidak aktif.'; end if;
+    if v_voucher.starts_at is not null and v_voucher.starts_at > now() then
+      raise exception 'Voucher belum mulai berlaku.';
+    end if;
+    if v_voucher.expires_at is not null and v_voucher.expires_at <= now() then
+      raise exception 'Masa berlaku voucher sudah berakhir.';
+    end if;
+    if v_voucher.max_redemptions is not null
+       and v_voucher.redemption_count >= v_voucher.max_redemptions then
+      raise exception 'Kuota voucher sudah habis.';
+    end if;
+
+    v_preview := public.preview_cart_coupon(p_product_ids, upper(btrim(p_coupon_code)));
     v_discount := coalesce((v_preview ->> 'discount_idr')::integer, 0);
     if coalesce((v_preview ->> 'subtotal_idr')::integer, -1) <> v_subtotal then
       raise exception 'Perhitungan voucher tidak cocok dengan subtotal keranjang. Muat ulang keranjang.';
@@ -212,6 +350,12 @@ begin
     returning id into v_order_id;
     v_order_ids := array_append(v_order_ids, v_order_id);
   end loop;
+
+  if v_voucher.id is not null then
+    update public.vouchers
+    set redemption_count = redemption_count + 1
+    where id = v_voucher.id;
+  end if;
 
   return jsonb_build_object(
     'cart_group_id', v_group_id,
