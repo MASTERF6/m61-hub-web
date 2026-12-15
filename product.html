@@ -22,6 +22,7 @@
     .button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:14px;padding:0 17px;border:0;border-radius:9px;background:linear-gradient(110deg,#8264ef,#527be9);color:white;font-weight:750;font-size:12px;cursor:pointer}
     .button:disabled{opacity:.55;cursor:not-allowed}.state{padding:22px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;line-height:1.7}
     .feedback-card{padding:14px;border:1px solid var(--line);border-radius:11px;background:#0b101c}.stars{color:#ffc85a;letter-spacing:2px;font-size:18px}.feedback-form{display:grid;gap:10px;margin-top:14px;padding:15px;border:1px solid var(--line);border-radius:12px;background:#ffffff05}.feedback-form label{font-size:12px;color:#b8c1d7;font-weight:700}.feedback-form input,.feedback-form select,.feedback-form textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid #303b53;border-radius:9px;background:#090e19;color:#f4f6ff;font:inherit;font-size:13px}.feedback-form textarea{min-height:95px;resize:vertical}.feedback-note{font-size:12px;color:var(--muted);line-height:1.6}.feedback-reply{margin-top:10px;padding:10px;border-left:3px solid #9274ff;background:#9274ff12;border-radius:6px;font-size:12px;line-height:1.6}.feedback-form .button{margin-top:0}
+    .stock-panel{margin:14px 0 20px;padding:15px;border:1px solid #55d6a52b;border-radius:12px;background:#20b77b0c}.stock-panel[hidden]{display:none!important}.stock-heading{font-size:10px;font-weight:850;letter-spacing:.08em;color:#9eacc5;text-transform:uppercase}.stock-value{margin-top:5px;font-size:23px;font-weight:950;color:#7be3b7;font-variant-numeric:tabular-nums}.stock-note{margin-top:4px;color:#91a0b9;font-size:11px;line-height:1.6}.stock-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.stock-refresh{min-height:34px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#202940;color:#fff;font-size:11px;font-weight:750;cursor:pointer}.stock-refresh:disabled{opacity:.55;cursor:wait}
     footer{padding:24px;text-align:center;color:#758099;font-size:11px;border-top:1px solid var(--line)}
   </style>
 </head>
@@ -38,6 +39,12 @@
         <div class="description" id="productDescription"></div>
         <div class="price" id="productPrice"></div>
         <div id="productExternalLinks" style="gap:10px;flex-wrap:wrap;margin:12px 0 20px" hidden></div>
+        <section id="productStockPanel" class="stock-panel" hidden aria-live="polite">
+          <div class="stock-heading">Roblox Limited · Live Stock</div>
+          <div id="productStockValue" class="stock-value">Memuat stok...</div>
+          <div id="productStockNote" class="stock-note">Mengambil data stok dari Roblox.</div>
+          <div class="stock-actions"><button id="productStockRefresh" class="stock-refresh" type="button">Perbarui stok</button></div>
+        </section>
         <div id="accessArea"></div>
         <section id="reviewsSection" class="delivery" aria-labelledby="reviewsHeading">
           <h2 id="reviewsHeading">Ulasan pembeli</h2>
@@ -54,6 +61,6 @@
     </article>
   </main>
   <footer>© 2026 M61 Hub. Built for the community.</footer>
-  <script type="module" src="./js/product-detail.js?v=20261215-orders-table-fix2"></script>
+  <script type="module" src="./js/product-detail.js?v=20261215-stock-detail1"></script>
 </body>
 </html>
