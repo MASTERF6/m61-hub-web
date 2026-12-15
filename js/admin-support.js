@@ -25,7 +25,7 @@ async function open(id){
  const {data,error}=await supabase.from("support_ticket_messages").select("id,sender_id,sender_role,message,created_at").eq("ticket_id",id).order("created_at",{ascending:true});
  if(error){messages.textContent="Gagal memuat pesan: "+error.message;return}
  messages.replaceChildren();
- for(const m of data||[]){const b=node("div","bubble"+(m.sender_role==="user"?" user":""));b.append(node("small","",m.sender_role==="admin"?"Admin":"Pengguna")+"");b.append(document.createTextNode(m.message));messages.append(b)}
+ for(const m of data||[]){const b=node("div","bubble"+(m.sender_role==="user"?" user":""));b.append(node("small","",m.sender_role==="admin"?"Admin":"Pengguna"));b.append(document.createTextNode(m.message));messages.append(b)}
 }
 form.addEventListener("submit",async e=>{
  e.preventDefault();if(!selected)return;
