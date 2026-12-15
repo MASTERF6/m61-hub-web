@@ -979,6 +979,7 @@ async function loadUsers() {
 }
 
 const ordersList = document.getElementById("ordersList");
+const PAYMENT_PROOF_BUCKET = "m61-payment-proofs";
 const ordersMessage = document.getElementById("ordersMessage");
 const orderSearch = document.getElementById("orderSearch");
 let orders = [];
@@ -1088,6 +1089,30 @@ function renderOrders() {
     status.className = "order-status";
     status.textContent = "Status: " + order.status;
     card.append(title, email, detail, status);
+    if(order.payment_proof_url){
+      const proofHeading=document.createElement("div");
+      proofHeading.className="order-meta";
+      proofHeading.textContent="Bukti pembayaran:";
+      const proofLink=document.createElement("a");
+      proofLink.href=order.payment_proof_url;
+      proofLink.target="_blank";
+      proofLink.rel="noopener noreferrer";
+      proofLink.textContent="Buka foto bukti pembayaran";
+      proofLink.className="btn";
+      proofLink.style.width="fit-content";
+      card.append(proofHeading,proofLink);
+      const proofImage=document.createElement("img");
+      proofImage.src=order.payment_proof_url;
+      proofImage.alt="Bukti pembayaran "+(order.products?.title||"");
+      proofImage.loading="lazy";
+      proofImage.style.cssText="display:block;max-width:min(100%,360px);max-height:300px;object-fit:contain;border:1px solid #303b53;border-radius:10px;background:#090e19";
+      card.append(proofImage);
+    }else{
+      const noProof=document.createElement("div");
+      noProof.className="order-meta";
+      noProof.textContent="Bukti pembayaran belum diunggah.";
+      card.append(noProof);
+    }
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
@@ -1155,7 +1180,15 @@ async function loadOrders() {
     .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,cart_group_id,products(title)")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  orders = data || [];
+  const {data:proofs,error:proofError}=await supabase.from("payment_proofs").select("order_id,storage_path,uploaded_at");
+  if(proofError)throw proofError;
+  const proofMap=new Map((proofs||[]).map(proof=>[proof.order_id,proof]));
+  orders=await Promise.all((data||[]).map(async order=>{
+    const proof=proofMap.get(order.id);
+    if(!proof?.storage_path)return order;
+    const {data:signed,error:signedError}=await supabase.storage.from(PAYMENT_PROOF_BUCKET).createSignedUrl(proof.storage_path,3600);
+    return {...order,payment_proof_url:signedError?null:signed?.signedUrl||null};
+  }));
   renderOrders();
 }
 
@@ -1306,7 +1339,15 @@ async function startAdminOrderLiveUpdates(){
         .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,cart_group_id,products(title)")
         .order("created_at",{ascending:false});
       if(error) throw error;
-      orders=data||[];
+      const {data:proofs,error:proofError}=await supabase.from("payment_proofs").select("order_id,storage_path,uploaded_at");
+      if(proofError)throw proofError;
+      const proofMap=new Map((proofs||[]).map(proof=>[proof.order_id,proof]));
+      orders=await Promise.all((data||[]).map(async order=>{
+        const proof=proofMap.get(order.id);
+        if(!proof?.storage_path)return order;
+        const {data:signed,error:signedError}=await supabase.storage.from(PAYMENT_PROOF_BUCKET).createSignedUrl(proof.storage_path,3600);
+        return {...order,payment_proof_url:signedError?null:signed?.signedUrl||null};
+      }));
       renderOrders();
       ordersMessage.textContent=(orders.length ? orders.length+" pesanan ditampilkan." : "Belum ada pesanan.")+" · Live aktif";
     }catch(error){
