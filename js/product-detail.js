@@ -52,7 +52,7 @@ async function refreshProductStock() {
     const number = new Intl.NumberFormat("id-ID");
     value.textContent = number.format(data.remaining) + " / " + number.format(data.total);
     note.textContent = "Quantity Left / Total Quantity · Diperbarui " +
-      new Date().toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"});
+      (data.checkedAt ? new Date(data.checkedAt).toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"}) : new Date().toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"}));
   } catch (error) {
     console.warn("Product stock check failed:", error);
     value.textContent = "Stok gagal dimuat";
@@ -140,7 +140,7 @@ async function loadDetail() {
     externalLinks.hidden = linkItems.length === 0;
 
     const stockPanel = document.getElementById("productStockPanel");
-    activeStockUrl = product.category === "ugc" ? product.item_url : null;
+    activeStockUrl = getRobloxAssetId(product.item_url) ? product.item_url : null;
     stockPanel.hidden = !activeStockUrl;
     if (productStockTimer) window.clearInterval(productStockTimer);
     if (activeStockUrl) {
