@@ -30,7 +30,7 @@ function getRobloxAssetId(value) {
   try {
     const url = new URL(value);
     if (!["roblox.com", "www.roblox.com"].includes(url.hostname.toLowerCase())) return null;
-    const match = url.pathname.match(/^\\/catalog\\/(\\d+)(?:\\/|$)/i);
+    const match = url.pathname.match(/^\/catalog\/(\d+)(?:\/|$)/i);
     return match ? match[1] : null;
   } catch {
     return null;
