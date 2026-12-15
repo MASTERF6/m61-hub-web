@@ -60,7 +60,7 @@ async function loadNotifications() {
       actions.append(read);
     }
     const open = el("a","btn","Buka My Library");
-    open.href = item.link || "./library.html";
+    open.href = "./library.html";
     actions.append(open);
     card.append(actions);
     list.append(card);
