@@ -193,6 +193,13 @@ async function loadDetail() {
       return;
     }
 
+    // Keep a small device-local history of recently opened products.
+    const recentKey = "m61hub_recently_viewed";
+    let recentIds = [];
+    try { recentIds = JSON.parse(localStorage.getItem(recentKey) || "[]"); } catch {}
+    recentIds = [product.id, ...recentIds.filter(id => id !== product.id)].slice(0, 8);
+    try { localStorage.setItem(recentKey, JSON.stringify(recentIds)); } catch {}
+
     document.title = product.title + " — M61 Hub";
     await loadProductShowcaseGallery(product.id,product.title);
     const detailCover = document.getElementById("detailCoverImage");
