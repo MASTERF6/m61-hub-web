@@ -121,7 +121,7 @@ async function loadStats(){
   const today = new Date(); today.setHours(0,0,0,0);
   const start7 = new Date(today); start7.setDate(start7.getDate()-6);
   const revenue7 = approved.filter(o=>new Date(o.created_at)>=start7).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
-  const revenue30 = approved.filter(o=>Date.now()-new Date(o.created_at).getTime()<=30*86400000).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
+  const revenue30 = approved.filter(o=>new Date(o.created_at).getTime()>=Date.now()-30*86400000 && new Date(o.created_at).getTime()<=Date.now()).reduce((sum,o)=>sum+Number(o.amount_idr||0),0);
   const averageOrder = approved.length ? revenue/approved.length : 0;
   const conversion = orders.length ? approved.length/orders.length*100 : 0;
   const now=Date.now();
