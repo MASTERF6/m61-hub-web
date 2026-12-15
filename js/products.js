@@ -92,9 +92,43 @@ function createProductCard(product) {
   detail.className = "tag";
   detail.href = "./product.html?slug=" + encodeURIComponent(product.slug);
   detail.textContent = "LIHAT DETAIL";
+  const favorite = document.createElement("button");
+  favorite.type = "button";
+  favorite.className = "tag";
+  favorite.textContent = "♡ Favorit";
+  favorite.style.cursor = "pointer";
+  favorite.addEventListener("click", async () => {
+    favorite.disabled = true;
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData?.user) {
+      window.location.href = "./login.html?redirect=" + encodeURIComponent("./products.html");
+      favorite.disabled = false;
+      return;
+    }
+    const { data: existing, error: findError } = await supabase
+      .from("wishlist_items").select("id").eq("product_id", product.id).maybeSingle();
+    if (findError) {
+      alert("Wishlist belum siap. Pastikan migrasi Wishlist sudah dijalankan.");
+      favorite.disabled = false;
+      return;
+    }
+    if (existing) {
+      const { error } = await supabase.from("wishlist_items").delete().eq("id", existing.id);
+      if (!error) favorite.textContent = "♡ Favorit";
+      else alert("Gagal menghapus favorit: " + error.message);
+    } else {
+      const { error } = await supabase.from("wishlist_items").insert({ product_id: product.id });
+      if (!error) favorite.textContent = "♥ Tersimpan";
+      else alert("Gagal menyimpan favorit: " + error.message);
+    }
+    favorite.disabled = false;
+  });
   bottom.append(price, detail);
+  const favoriteRow = document.createElement("div");
+  favoriteRow.style.marginTop = "10px";
+  favoriteRow.append(favorite);
 
-  body.append(meta, title, description, bottom);
+  body.append(meta, title, description, bottom, favoriteRow);
   card.append(cover, body);
   return card;
 }
