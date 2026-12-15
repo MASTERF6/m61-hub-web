@@ -335,9 +335,10 @@ async function loadPremiumAccess(product) {
     }
 
     orderCreated = true;
+    const { data: currentAuth } = await supabase.auth.getUser();
     const message = [
       "Halo Admin M61 Hub, saya ingin konfirmasi pembayaran untuk pesanan.",
-      "Email akun: " + (authData?.user?.email || ""),
+      "Email akun: " + (currentAuth?.user?.email || ""),
       "Produk: " + product.title,
       "Checkout Group ID: " + data.cart_group_id,
       "Order IDs: " + (data.order_ids || []).join(", "),
