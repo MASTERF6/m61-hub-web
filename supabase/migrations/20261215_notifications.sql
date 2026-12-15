@@ -14,7 +14,8 @@ create table if not exists public.notifications (
 
 alter table public.notifications enable row level security;
 revoke all on public.notifications from anon;
-grant select, update on public.notifications to authenticated;
+grant select on public.notifications to authenticated;
+grant update (read_at) on public.notifications to authenticated;
 
 drop policy if exists "Users read own notifications" on public.notifications;
 create policy "Users read own notifications"
@@ -68,6 +69,8 @@ begin
   return new;
 end;
 $$;
+
+revoke all on function public.notify_order_status_change() from public, anon, authenticated;
 
 drop trigger if exists orders_notify_status_change on public.orders;
 create trigger orders_notify_status_change
