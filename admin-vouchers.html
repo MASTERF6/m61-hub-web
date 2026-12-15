@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#090b13"><title>Voucher Admin — M61 Hub</title><link rel="stylesheet" href="./css/style.css">
+<style>
+:root{color-scheme:dark;--line:rgba(159,171,211,.14);--muted:#9aa4bd}body{margin:0;min-height:100vh;background:#090b13;color:#f4f6ff;font-family:Inter,system-ui,sans-serif}.top{border-bottom:1px solid var(--line)}.nav,.wrap{width:min(1000px,calc(100% - 32px));margin:auto}.nav{height:64px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:900;text-decoration:none;color:white}.brand span{color:#a99aff}.nav a:last-child{color:#b9aaff;text-decoration:none}.wrap{padding:35px 0 70px}h1{margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.6}.panel,.voucher{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#111725}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;margin-bottom:6px;color:#b8c1d7;font-size:12px}.field input,.field select{width:100%;min-height:43px;padding:10px;border:1px solid #303b53;border-radius:8px;background:#090e19;color:white}.field.full{grid-column:1/-1}.btn{min-height:42px;padding:0 15px;border:0;border-radius:8px;background:linear-gradient(110deg,#8264ef,#527be9);color:white;font-weight:750;cursor:pointer}.btn.danger{background:#542536}.list{display:grid;gap:10px}.voucher{margin:0;display:flex;justify-content:space-between;gap:15px;align-items:center}.voucher strong{display:block}.actions{display:flex;gap:8px;flex-wrap:wrap}.status{margin-top:12px;color:#b9c3da;font-size:13px;white-space:pre-wrap}@media(max-width:600px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.voucher{align-items:flex-start;flex-direction:column}}
+</style></head><body><header class="top"><nav class="nav"><a class="brand" href="./admin.html">M61<span>HUB</span> · Admin</a><a href="./admin.html">Kembali ke Admin</a></nav></header>
+<main class="wrap"><h1>Kelola Voucher</h1><p class="muted">Buat kode diskon, atur masa berlaku, minimum belanja, dan kuota penggunaan.</p>
+<section class="panel"><h2 id="formHeading">Buat voucher baru</h2><form id="voucherForm" class="grid">
+<div class="field"><label for="code">Kode voucher</label><input id="code" maxlength="40" required placeholder="WELCOME10"></div>
+<div class="field"><label for="discountType">Jenis diskon</label><select id="discountType"><option value="percent">Persentase (%)</option><option value="fixed">Nominal (Rp)</option></select></div>
+<div class="field"><label for="discountValue">Nilai diskon</label><input id="discountValue" type="number" min="1" required></div>
+<div class="field"><label for="minimum">Minimum belanja (Rp)</label><input id="minimum" type="number" min="0" value="0"></div>
+<div class="field"><label for="maximum">Maksimum diskon (Rp, opsional)</label><input id="maximum" type="number" min="1" placeholder="Kosongkan jika tanpa batas"></div>
+<div class="field"><label for="maxUses">Maksimum penggunaan (opsional)</label><input id="maxUses" type="number" min="1" placeholder="Kosongkan jika tanpa batas"></div>
+<div class="field"><label for="startsAt">Mulai berlaku (opsional)</label><input id="startsAt" type="datetime-local"></div>
+<div class="field"><label for="expiresAt">Berakhir (opsional)</label><input id="expiresAt" type="datetime-local"></div>
+<div class="field"><label for="active">Status</label><select id="active"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></div>
+<div class="field full actions"><button class="btn" id="saveButton" type="submit">Simpan voucher</button><button class="btn danger" id="cancelButton" type="button" hidden>Batal edit</button></div>
+</form><p id="formStatus" class="status" role="status"></p></section>
+<section class="panel"><h2>Daftar voucher</h2><div id="voucherList" class="list"><p class="muted">Memuat voucher...</p></div></section>
+</main><script type="module" src="./js/admin-vouchers.js"></script></body></html>
