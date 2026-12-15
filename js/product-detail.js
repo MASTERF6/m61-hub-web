@@ -105,20 +105,33 @@ async function loadPremiumAccess(product) {
 
   const notice = document.createElement("div");
   notice.className = "notice";
-  notice.textContent = "Produk premium. Tambahkan ke keranjang untuk checkout beberapa produk sekaligus. Pembayaran dikonfirmasi manual oleh admin.";
-  const buy = document.createElement("button");
-  buy.type = "button";
-  buy.className = "button";
-  buy.textContent = "Tambah ke Keranjang";
+  notice.textContent = "Pilih Tambah ke Keranjang untuk membeli beberapa produk sekaligus, atau Beli Sekarang untuk langsung membuat pesanan produk ini. Pembayaran tetap dikonfirmasi manual oleh admin.";
+
+  const actions = document.createElement("div");
+  actions.style.display = "flex";
+  actions.style.flexWrap = "wrap";
+  actions.style.gap = "10px";
+
+  const addToCart = document.createElement("button");
+  addToCart.type = "button";
+  addToCart.className = "button";
+  addToCart.textContent = "Tambah ke Keranjang";
+
+  const buyNow = document.createElement("button");
+  buyNow.type = "button";
+  buyNow.className = "button";
+  buyNow.textContent = "Beli Sekarang";
+
   const feedback = document.createElement("p");
   feedback.className = "description";
   feedback.style.marginTop = "12px";
-  buy.addEventListener("click", () => {
+
+  addToCart.addEventListener("click", () => {
     const key = "m61hub_cart_v1";
     let ids = [];
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "[]");
-      if (Array.isArray(saved)) ids = saved.filter(id => typeof id === "string");
+      if (Array.isArray(saved)) ids = [...new Set(saved.filter(id => typeof id === "string"))];
     } catch {}
     if (ids.includes(product.id)) {
       feedback.textContent = "Produk ini sudah ada di keranjang.";
@@ -131,14 +144,62 @@ async function loadPremiumAccess(product) {
     ids.push(product.id);
     localStorage.setItem(key, JSON.stringify(ids));
     feedback.textContent = "Produk berhasil ditambahkan ke keranjang.";
-    buy.textContent = "Ditambahkan ✓";
     const cartLink = document.createElement("a");
     cartLink.className = "button";
     cartLink.href = "./cart.html";
     cartLink.textContent = "Lihat Keranjang";
     if (!accessArea.querySelector('a[href="./cart.html"]')) accessArea.append(cartLink);
   });
-  accessArea.append(notice, buy, feedback);
+
+  buyNow.addEventListener("click", async () => {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError) {
+      feedback.textContent = "Gagal memeriksa login: " + authError.message;
+      return;
+    }
+    const user = authData?.user;
+    if (!user) {
+      const redirect = "./product.html?slug=" + encodeURIComponent(product.slug);
+      window.location.href = "./login.html?redirect=" + encodeURIComponent(redirect);
+      return;
+    }
+
+    buyNow.disabled = true;
+    addToCart.disabled = true;
+    buyNow.textContent = "Membuat pesanan...";
+    feedback.textContent = "Menyiapkan checkout langsung...";
+    const { data, error } = await supabase.rpc("create_premium_cart_orders", {
+      p_product_ids: [product.id]
+    });
+    if (error) {
+      feedback.textContent = "Checkout gagal: " + error.message;
+      buyNow.disabled = false;
+      addToCart.disabled = false;
+      buyNow.textContent = "Beli Sekarang";
+      return;
+    }
+
+    const money = value => new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    }).format(value);
+    const message = [
+      "Halo Admin M61 Hub, saya ingin konfirmasi pembayaran untuk pembelian langsung.",
+      "Email akun: " + user.email,
+      "Produk: " + product.title,
+      "Checkout Group ID: " + data.cart_group_id,
+      "Order IDs: " + (data.order_ids || []).join(", "),
+      "Total: " + money(data.total_idr),
+      "Mohon arahan pembayaran. Terima kasih."
+    ].join("\n");
+
+    feedback.textContent = "Pesanan berhasil dibuat. Mengarahkan ke WhatsApp untuk konfirmasi pembayaran...";
+    window.location.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+  });
+
+  actions.append(addToCart, buyNow);
+  accessArea.append(notice, actions, feedback);
 }
 
 async function loadFreeDelivery(productId) {
