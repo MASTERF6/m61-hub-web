@@ -139,7 +139,7 @@
               <button class="btn" id="uploadShowcaseVideoButton" type="button" disabled style="margin-top:10px">Unggah video showcase</button>
               <p class="hint" id="showcaseVideoStatus">Simpan produk terlebih dahulu untuk mengaktifkan upload video.</p>
             </div>
-            <div class="field"><label for="accessType">Tipe akses</label><select id="accessType"><option value="free">Gratis</option><option value="premium">Paid</option></select></div>
+            <div class="field full"><label for="showcaseImages">Foto showcase tambahan (bisa pilih beberapa)</label><input id="showcaseImages" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="hint">JPG, PNG, WebP maksimal 5 MB per foto. Maksimal 20 foto per produk.</p><div id="showcaseImageGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px"></div><button class="btn" id="uploadShowcaseImagesButton" type="button" disabled style="margin-top:10px">Unggah foto showcase</button><p class="hint" id="showcaseImagesStatus">Simpan produk terlebih dahulu untuk mengaktifkan upload.</p></div><div class="field"><label for="accessType">Tipe akses</label><select id="accessType"><option value="free">Gratis</option><option value="premium">Paid</option></select></div>
             <div class="field"><label for="price">Harga (IDR)</label><input id="price" type="number" min="0" step="1000" value="0" inputmode="numeric"></div>
             <div class="field"><label for="status">Status publikasi</label><select id="status"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
             <div class="field full">
