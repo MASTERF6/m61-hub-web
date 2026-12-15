@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b13">
+  <title>Wishlist — M61 Hub</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <style>
+    :root{color-scheme:dark;--line:rgba(159,171,211,.14);--muted:#9aa4bd}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18),transparent 38rem),#090b13;color:#f4f6ff;font-family:Inter,system-ui,sans-serif}
+    a{color:inherit;text-decoration:none}.top{border-bottom:1px solid var(--line);background:#090b13e8}
+    .nav{width:min(1080px,calc(100% - 36px));height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{font-weight:900;letter-spacing:.04em}.brand span{color:#a99aff}
+    .wrap{width:min(1080px,calc(100% - 36px));margin:40px auto 70px}
+    h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px}.muted{color:var(--muted);line-height:1.7}
+    .list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:24px}
+    .item{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#111725}
+    .cover{height:130px;display:grid;place-items:center;background:linear-gradient(130deg,#252448,#172c43);overflow:hidden;font-size:28px;font-weight:900}
+    .cover img{width:100%;height:100%;object-fit:cover}.body{padding:16px}.body h2{font-size:16px;margin:0 0 8px}
+    .price{color:#c7b8ff;font-weight:800;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .btn{border:0;border-radius:8px;padding:10px 13px;background:linear-gradient(110deg,#8264ef,#527be9);color:white;font-weight:750;font-size:11px;cursor:pointer}
+    .remove{background:#40202d;color:#ffb5c3}.state{padding:22px;border:1px dashed var(--line);border-radius:13px;text-align:center;color:var(--muted);line-height:1.7;margin-top:22px}
+  </style>
+</head>
+<body>
+  <header class="top"><nav class="nav"><a class="brand" href="./index.html">M61<span>HUB</span></a><div><a href="./products.html">Produk</a>　<a href="./cart.html">Keranjang</a></div></nav></header>
+  <main class="wrap">
+    <h1>Wishlist Saya</h1>
+    <p class="muted">Simpan produk yang ingin kamu lihat atau beli nanti.</p>
+    <div id="wishlistState" class="state">Memuat wishlist...</div>
+    <section id="wishlistItems" class="list" hidden></section>
+  </main>
+  <script type="module" src="./js/wishlist.js"></script>
+</body>
+</html>
