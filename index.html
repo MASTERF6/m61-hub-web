@@ -488,6 +488,15 @@
     }
 
     loadHomeProducts();
+    let homeCatalogRefreshing=false;
+    const refreshHomeCatalog=async()=>{if(homeCatalogRefreshing||document.visibilityState==="hidden")return;homeCatalogRefreshing=true;try{await loadHomeProducts()}finally{homeCatalogRefreshing=false}};
+    const homeCatalogChannel=supabase.channel("home-catalog-live")
+      .on("postgres_changes",{event:"*",schema:"public",table:"products",filter:"status=eq.published"},refreshHomeCatalog)
+      .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Home catalog Realtime:",status);if(status==="SUBSCRIBED")refreshHomeCatalog()});
+    const homeCatalogPoll=window.setInterval(refreshHomeCatalog,15000);
+    const onHomeVisible=()=>{if(document.visibilityState==="visible")refreshHomeCatalog()};
+    document.addEventListener("visibilitychange",onHomeVisible);
+    window.addEventListener("beforeunload",()=>{window.clearInterval(homeCatalogPoll);document.removeEventListener("visibilitychange",onHomeVisible);supabase.removeChannel(homeCatalogChannel)});
   </script>
 
   <script type="module" src="./js/notifications-badge.js"></script>
