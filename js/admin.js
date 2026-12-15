@@ -762,6 +762,47 @@ function renderOrders() {
     return;
   }
   ordersMessage.textContent = filtered.length + " pesanan ditampilkan.";
+  const groups = new Map();
+  for (const order of filtered) {
+    if (order.cart_group_id && order.status === "pending") {
+      if (!groups.has(order.cart_group_id)) groups.set(order.cart_group_id, []);
+      groups.get(order.cart_group_id).push(order);
+    }
+  }
+  for (const [groupId, groupOrders] of groups) {
+    if (groupOrders.length < 2) continue;
+    const groupCard = document.createElement("article");
+    groupCard.className = "order-card";
+    const heading = document.createElement("strong");
+    heading.textContent = "Checkout Keranjang · " + groupOrders.length + " produk";
+    const meta = document.createElement("div");
+    meta.className = "order-meta";
+    meta.textContent = "Group ID: " + groupId + " · " + groupOrders[0].buyer_email;
+    const total = groupOrders.reduce((sum, item) => sum + Number(item.amount_idr || 0), 0);
+    const totalLine = document.createElement("div");
+    totalLine.className = "order-meta";
+    totalLine.textContent = "Total: " + formatPrice({access_type:"premium",price_idr:total});
+    const duration = document.createElement("input");
+    duration.type = "number";
+    duration.min = "1";
+    duration.max = "525600";
+    duration.step = "1";
+    duration.value = "60";
+    duration.setAttribute("aria-label", "Durasi akses semua produk dalam menit");
+    duration.style.cssText = "display:block;width:180px;min-height:38px;margin-top:8px;padding:8px 10px;border:1px solid #303b53;border-radius:8px;background:#090e19;color:#f4f6ff";
+    const approveGroup = document.createElement("button");
+    approveGroup.type = "button";
+    approveGroup.className = "btn primary";
+    approveGroup.textContent = "Setujui seluruh checkout";
+    approveGroup.addEventListener("click", () => reviewOrderGroup(groupId, "admin_approve_order_batch", approveGroup, duration.value));
+    const rejectGroup = document.createElement("button");
+    rejectGroup.type = "button";
+    rejectGroup.className = "btn danger";
+    rejectGroup.textContent = "Tolak seluruh checkout";
+    rejectGroup.addEventListener("click", () => reviewOrderGroup(groupId, "admin_reject_order_batch", rejectGroup));
+    groupCard.append(heading, meta, totalLine, duration, approveGroup, rejectGroup);
+    ordersList.append(groupCard);
+  }
   for (const order of filtered) {
     const card = document.createElement("article");
     card.className = "order-card";
@@ -813,11 +854,38 @@ async function loadOrders() {
   ordersMessage.textContent = "Memuat pesanan...";
   const { data, error } = await supabase
     .from("orders")
-    .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,products(title)")
+    .select("id,user_id,product_id,buyer_email,amount_idr,status,created_at,cart_group_id,products(title)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   orders = data || [];
   renderOrders();
+}
+
+async function reviewOrderGroup(groupId, rpcName, button, durationValue) {
+  const durationMinutes = Number(durationValue);
+  if (rpcName === "admin_approve_order_batch" &&
+      (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 525600)) {
+    showMessage("Durasi akses harus 1 sampai 525.600 menit.", "error");
+    return;
+  }
+  const approve = rpcName === "admin_approve_order_batch";
+  if (!window.confirm(approve
+    ? "Pembayaran untuk seluruh checkout ini sudah diverifikasi? Semua produk akan diberi akses selama " + durationMinutes + " menit."
+    : "Tolak seluruh pesanan dalam checkout ini?")) return;
+  button.disabled = true;
+  const args = approve
+    ? {p_cart_group_id: groupId, p_duration_minutes: durationMinutes}
+    : {p_cart_group_id: groupId};
+  const {data, error} = await supabase.rpc(rpcName, args);
+  if (error) {
+    showMessage("Gagal memproses checkout: " + error.message, "error");
+    button.disabled = false;
+    return;
+  }
+  showMessage(approve
+    ? "Checkout disetujui. " + data + " produk mendapat akses."
+    : "Checkout ditolak. " + data + " pesanan diperbarui.", "success");
+  await loadOrders();
 }
 
 async function reviewOrder(orderId, rpcName, button, durationValue) {

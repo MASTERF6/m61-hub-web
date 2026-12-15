@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b13">
+  <title>Keranjang — M61 Hub</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <style>
+    :root{color-scheme:dark;--line:rgba(159,171,211,.14);--muted:#9aa4bd}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% -10%,rgba(99,83,190,.18),transparent 38rem),#090b13;color:#f4f6ff;font-family:Inter,system-ui,sans-serif}
+    a{color:inherit;text-decoration:none}.top{border-bottom:1px solid var(--line);background:#090b13e8}
+    .nav{width:min(1080px,calc(100% - 36px));height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between}
+    .brand{font-weight:900;letter-spacing:.04em}.brand span{color:#a99aff}
+    .wrap{width:min(900px,calc(100% - 36px));margin:40px auto 70px}
+    h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px}.muted{color:var(--muted);line-height:1.7}
+    .cart-list{display:grid;gap:12px;margin-top:24px}.cart-item,.summary{padding:18px;border:1px solid var(--line);border-radius:14px;background:#111725}
+    .cart-item{display:flex;justify-content:space-between;align-items:center;gap:14px}.cart-item h2{font-size:16px;margin:0 0 7px}
+    .price{font-weight:800;color:#c7b8ff}.remove,.primary{border:0;border-radius:9px;padding:11px 14px;cursor:pointer;font-weight:750}
+    .remove{background:#40202d;color:#ffb5c3}.primary{background:linear-gradient(110deg,#8264ef,#527be9);color:white}
+    .summary{margin-top:18px}.total{display:flex;justify-content:space-between;gap:15px;font-size:17px;font-weight:850;margin:12px 0}
+    .primary:disabled{opacity:.55;cursor:not-allowed}.status{min-height:24px;margin-top:12px;color:#b9c3da;font-size:13px}
+    @media(max-width:560px){.cart-item{align-items:flex-start;flex-direction:column}.remove{width:100%}}
+  </style>
+</head>
+<body>
+  <header class="top"><nav class="nav"><a class="brand" href="./index.html">M61<span>HUB</span></a><a href="./products.html">← Katalog produk</a></nav></header>
+  <main class="wrap">
+    <h1>Keranjang</h1>
+    <p class="muted">Periksa produk premium yang ingin kamu pesan dalam satu checkout.</p>
+    <div id="cartList" class="cart-list"></div>
+    <section id="summary" class="summary" hidden>
+      <div class="total"><span>Total</span><strong id="cartTotal">Rp0</strong></div>
+      <p class="muted">Pesanan dibuat sebagai satu grup. Pembayaran tetap dikonfirmasi secara manual melalui WhatsApp dan akses baru diberikan setelah admin memverifikasi pembayaran.</p>
+      <button id="checkoutButton" class="primary">Checkout semua produk</button>
+      <p id="cartStatus" class="status" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="./js/cart.js"></script>
+</body>
+</html>

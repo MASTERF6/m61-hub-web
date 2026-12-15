@@ -1,0 +1,121 @@
+import { supabase } from "./supabase.js";
+
+const STORAGE_KEY = "m61hub_cart_v1";
+const list = document.getElementById("cartList");
+const summary = document.getElementById("summary");
+const totalNode = document.getElementById("cartTotal");
+const checkoutButton = document.getElementById("checkoutButton");
+const statusNode = document.getElementById("cartStatus");
+
+function readCart() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(value) ? [...new Set(value.filter(x => typeof x === "string"))].slice(0, 20) : [];
+  } catch { return []; }
+}
+function saveCart(ids) { localStorage.setItem(STORAGE_KEY, JSON.stringify(ids)); }
+function money(value) {
+  return new Intl.NumberFormat("id-ID", {style:"currency",currency:"IDR",maximumFractionDigits:0}).format(value);
+}
+let cartIds = readCart();
+let products = [];
+
+function render() {
+  list.replaceChildren();
+  if (!products.length) {
+    summary.hidden = true;
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Keranjang masih kosong. Tambahkan produk premium dari halaman detail produk.";
+    list.append(empty);
+    return;
+  }
+  let total = 0;
+  for (const product of products) {
+    total += Number(product.price_idr);
+    const card = document.createElement("article");
+    card.className = "cart-item";
+    const info = document.createElement("div");
+    const title = document.createElement("h2");
+    title.textContent = product.title;
+    const price = document.createElement("div");
+    price.className = "price";
+    price.textContent = money(product.price_idr);
+    info.append(title, price);
+    const remove = document.createElement("button");
+    remove.className = "remove";
+    remove.type = "button";
+    remove.textContent = "Hapus";
+    remove.addEventListener("click", () => {
+      cartIds = cartIds.filter(id => id !== product.id);
+      saveCart(cartIds);
+      products = products.filter(item => item.id !== product.id);
+      render();
+    });
+    card.append(info, remove);
+    list.append(card);
+  }
+  totalNode.textContent = money(total);
+  summary.hidden = false;
+}
+
+async function loadCart() {
+  if (!cartIds.length) { render(); return; }
+  const {data, error} = await supabase.from("products")
+    .select("id,slug,title,price_idr,access_type,status")
+    .in("id", cartIds);
+  if (error) {
+    statusNode.textContent = "Gagal memuat keranjang: " + error.message;
+    render();
+    return;
+  }
+  products = (data || []).filter(p => p.status === "published" && p.access_type === "premium");
+  cartIds = products.map(p => p.id);
+  saveCart(cartIds);
+  render();
+}
+
+checkoutButton.addEventListener("click", async () => {
+  if (!products.length) return;
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!user) {
+    window.location.href = "./login.html?redirect=" + encodeURIComponent("./cart.html");
+    return;
+  }
+  checkoutButton.disabled = true;
+  checkoutButton.textContent = "Membuat checkout...";
+  statusNode.textContent = "";
+  const {data, error} = await supabase.rpc("create_premium_cart_orders", {
+    p_product_ids: products.map(p => p.id)
+  });
+  if (error) {
+    statusNode.textContent = "Checkout gagal: " + error.message;
+    checkoutButton.disabled = false;
+    checkoutButton.textContent = "Checkout semua produk";
+    return;
+  }
+  const message = [
+    "Halo Admin M61 Hub, saya ingin konfirmasi pembayaran untuk checkout keranjang.",
+    "Email akun: " + user.email,
+    "Checkout Group ID: " + data.cart_group_id,
+    "Jumlah produk: " + data.item_count,
+    "Order IDs: " + (data.order_ids || []).join(", "),
+    "Total: " + money(data.total_idr),
+    "Mohon arahan pembayaran. Terima kasih."
+  ].join("\n");
+  const wa = document.createElement("a");
+  wa.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+  wa.target = "_blank";
+  wa.rel = "noopener noreferrer";
+  wa.className = "primary";
+  wa.textContent = "Lanjutkan konfirmasi WhatsApp";
+  statusNode.replaceChildren(document.createTextNode("Checkout berhasil dibuat. "), wa);
+  cartIds = [];
+  products = [];
+  saveCart(cartIds);
+  render();
+  checkoutButton.disabled = false;
+  checkoutButton.textContent = "Checkout semua produk";
+});
+
+loadCart();

@@ -105,50 +105,38 @@ async function loadPremiumAccess(product) {
 
   const notice = document.createElement("div");
   notice.className = "notice";
-  notice.textContent = "Produk premium. Buat pesanan, lanjutkan konfirmasi melalui WhatsApp bisnis, lalu tunggu admin memverifikasi pembayaran sebelum akses diberikan.";
+  notice.textContent = "Produk premium. Tambahkan ke keranjang untuk checkout beberapa produk sekaligus. Pembayaran dikonfirmasi manual oleh admin.";
   const buy = document.createElement("button");
   buy.type = "button";
   buy.className = "button";
-  buy.textContent = "Buat Pesanan Premium";
+  buy.textContent = "Tambah ke Keranjang";
   const feedback = document.createElement("p");
   feedback.className = "description";
   feedback.style.marginTop = "12px";
-  buy.addEventListener("click", async () => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
-    if (!currentUser) {
-      window.location.href = "./login.html";
+  buy.addEventListener("click", () => {
+    const key = "m61hub_cart_v1";
+    let ids = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(saved)) ids = saved.filter(id => typeof id === "string");
+    } catch {}
+    if (ids.includes(product.id)) {
+      feedback.textContent = "Produk ini sudah ada di keranjang.";
       return;
     }
-    buy.disabled = true;
-    buy.textContent = "Membuat pesanan...";
-    feedback.textContent = "";
-    const { data: orderId, error } = await supabase.rpc("create_premium_order", {
-      p_product_id: product.id
-    });
-    if (error) {
-      feedback.textContent = error.message || "Pesanan gagal dibuat.";
-      buy.disabled = false;
-      buy.textContent = "Buat Pesanan Premium";
+    if (ids.length >= 20) {
+      feedback.textContent = "Keranjang maksimal 20 produk.";
       return;
     }
-    const message = [
-      "Halo Admin M61 Hub, saya ingin konfirmasi pesanan premium.",
-      "Produk: " + product.title,
-      "Email akun: " + currentUser.email,
-      "Order ID: " + orderId,
-      "Harga: " + formatPrice(product),
-      "Mohon arahan pembayaran. Terima kasih."
-    ].join("\n");
-    const link = document.createElement("a");
-    link.className = "button";
-    link.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Lanjutkan ke WhatsApp";
-    feedback.textContent = "Pesanan berhasil dibuat dengan status MENUNGGU. Jangan tutup halaman sebelum melanjutkan konfirmasi.";
-    accessArea.append(link);
-    buy.textContent = "Pesanan Dibuat";
-    buy.disabled = true;
+    ids.push(product.id);
+    localStorage.setItem(key, JSON.stringify(ids));
+    feedback.textContent = "Produk berhasil ditambahkan ke keranjang.";
+    buy.textContent = "Ditambahkan ✓";
+    const cartLink = document.createElement("a");
+    cartLink.className = "button";
+    cartLink.href = "./cart.html";
+    cartLink.textContent = "Lihat Keranjang";
+    if (!accessArea.querySelector('a[href="./cart.html"]')) accessArea.append(cartLink);
   });
   accessArea.append(notice, buy, feedback);
 }
@@ -289,7 +277,7 @@ async function loadProductFeedback(product) {
 
   const { data: reviews, error: reviewError } = await supabase
     .from("product_reviews")
-    .select("id,rating,comment,admin_reply,replied_at,created_at")
+    .select("id,user_id,rating,comment,admin_reply,replied_at,created_at")
     .eq("product_id", product.id)
     .order("created_at", { ascending: false });
 
@@ -333,6 +321,16 @@ async function loadProductFeedback(product) {
     return;
   }
 
+  const { data: entitlement, error: entitlementError } = await supabase
+    .from("product_entitlements")
+    .select("id,expires_at")
+    .eq("product_id", product.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const entitlementActive = entitlement &&
+    (!entitlement.expires_at || new Date(entitlement.expires_at).getTime() > Date.now());
+
   const { data: approvedOrder, error: purchaseError } = await supabase
     .from("orders")
     .select("id")
@@ -342,22 +340,20 @@ async function loadProductFeedback(product) {
     .limit(1)
     .maybeSingle();
 
-  if (purchaseError) {
-    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Status pembelian belum dapat diverifikasi."));
-  } else if (!approvedOrder) {
-    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Ulasan bintang hanya tersedia untuk pembeli yang pesanan premiumnya sudah disetujui admin."));
+  if (entitlementError || purchaseError) {
+    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Status akses belum dapat diverifikasi."));
+  } else if (!entitlementActive || !approvedOrder) {
+    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Ulasan dan edit ulasan hanya tersedia selama akses produk premium masih aktif."));
   } else {
     const { data: existingReview, error: ownReviewError } = await supabase
       .from("product_reviews")
-      .select("id")
+      .select("id,rating,comment")
       .eq("product_id", product.id)
       .eq("user_id", user.id)
       .maybeSingle();
 
     if (ownReviewError) {
       reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Formulir ulasan belum dapat dimuat."));
-    } else if (existingReview) {
-      reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Kamu sudah mengirim ulasan untuk produk ini. Terima kasih!"));
     } else {
       const form = makeFeedbackNode("form", "feedback-form");
       const ratingLabel = makeFeedbackNode("label", "", "Rating bintang");
@@ -375,28 +371,45 @@ async function loadProductFeedback(product) {
       const comment = makeFeedbackNode("textarea");
       comment.id = "reviewComment";
       comment.maxLength = 1200;
+      comment.minLength = 3;
       comment.placeholder = "Ceritakan pengalaman menggunakan produk ini...";
       comment.required = true;
-      const submit = makeFeedbackNode("button", "button", "Kirim ulasan");
+      const submit = makeFeedbackNode("button", "button", existingReview ? "Simpan perubahan" : "Kirim ulasan");
       submit.type = "submit";
-      const status = makeFeedbackNode("p", "feedback-note", "");
+      const status = makeFeedbackNode("p", "feedback-note", existingReview ? "Kamu dapat memperbarui rating dan ulasan selama akses masih aktif." : "");
+      if (existingReview) {
+        rating.value = String(existingReview.rating);
+        comment.value = existingReview.comment || "";
+      }
       form.append(ratingLabel, rating, commentLabel, comment, submit, status);
       form.addEventListener("submit", async event => {
         event.preventDefault();
+        if (comment.value.trim().length < 3) {
+          status.textContent = "Ulasan minimal 3 karakter.";
+          return;
+        }
         submit.disabled = true;
-        status.textContent = "Mengirim ulasan...";
-        const { error } = await supabase.from("product_reviews").insert({
-          product_id: product.id,
-          rating: Number(rating.value),
-          comment: comment.value.trim()
-        });
-        if (error) {
-          status.textContent = "Ulasan gagal dikirim: " + error.message;
+        status.textContent = existingReview ? "Menyimpan perubahan..." : "Mengirim ulasan...";
+        let result;
+        if (existingReview) {
+          result = await supabase.rpc("update_own_product_review", {
+            p_review_id: existingReview.id,
+            p_rating: Number(rating.value),
+            p_comment: comment.value.trim()
+          });
+        } else {
+          result = await supabase.from("product_reviews").insert({
+            product_id: product.id,
+            rating: Number(rating.value),
+            comment: comment.value.trim()
+          });
+        }
+        if (result.error) {
+          status.textContent = "Ulasan gagal disimpan: " + result.error.message;
           submit.disabled = false;
           return;
         }
-        status.textContent = "Terima kasih! Ulasan berhasil dikirim.";
-        form.replaceChildren(status);
+        status.textContent = "Ulasan berhasil disimpan.";
         await loadProductFeedback(product);
       });
       reviewFormArea.append(form);
