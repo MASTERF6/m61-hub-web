@@ -197,7 +197,7 @@ async function initialize() {
   }
 
   const {data:orders,error:orderError} = await supabase
-    .from("premium_orders")
+    .from("orders")
     .select("id,cart_group_id,amount_idr,status,created_at,products(title)")
     .order("created_at",{ascending:false});
   if (orderError) {
@@ -234,7 +234,7 @@ if(liveLibraryUser){
   let libraryReloading=false;
   const reloadLibrary=async()=>{if(libraryReloading)return;libraryReloading=true;try{await initialize()}catch(e){console.warn("Live library refresh failed:",e)}finally{libraryReloading=false}};
   const libraryChannel=supabase.channel("library-live:"+liveLibraryUser.id)
-    .on("postgres_changes",{event:"*",schema:"public",table:"premium_orders",filter:"user_id=eq."+liveLibraryUser.id},reloadLibrary)
+    .on("postgres_changes",{event:"*",schema:"public",table:"orders",filter:"user_id=eq."+liveLibraryUser.id},reloadLibrary)
     .on("postgres_changes",{event:"*",schema:"public",table:"product_entitlements",filter:"user_id=eq."+liveLibraryUser.id},reloadLibrary)
     .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Library realtime:",status)});
   window.addEventListener("beforeunload",()=>supabase.removeChannel(libraryChannel));
