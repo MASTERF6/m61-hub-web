@@ -30,6 +30,20 @@
     .stock-panel.sold-out .stock-value,.stock-panel.off-sale .stock-value{color:#ff9292}
     .stock-panel.unavailable{border-color:#e9b44b77;background:#e9b44b12}
     footer{padding:24px;text-align:center;color:#758099;font-size:11px;border-top:1px solid var(--line)}
+  
+    @media(max-width:600px){
+      html,body{max-width:100%;overflow-x:hidden}
+      .stock-panel{padding:13px;border-radius:12px}
+      .stock-value{font-size:clamp(21px,7vw,27px);overflow-wrap:anywhere}
+      .stock-note{font-size:12px}
+      .stock-actions{display:grid;grid-template-columns:1fr}
+      .stock-refresh{width:100%;min-height:46px;font-size:13px}
+      .stock-history{padding:11px}
+      .stock-history-row{align-items:flex-start;gap:8px;font-size:11px}
+      .stock-history-row strong{overflow-wrap:anywhere}
+      .stock-history-row span{max-width:55%;overflow-wrap:anywhere}
+    }
+
   </style>
 </head>
 <body>
