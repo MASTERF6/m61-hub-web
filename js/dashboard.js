@@ -39,12 +39,12 @@ profileForm?.addEventListener("submit", async event => {
   event.preventDefault();
   if (!currentUser) return;
   const displayName = profileNameInput.value.trim();
-  const whatsapp = profileWhatsappInput.value.trim().replace(/[\\s()+.-]/g, "");
+  const whatsapp = profileWhatsappInput.value.trim().replace(/[\s()+.-]/g, "");
   if (displayName.length > 60) {
     profileMessage.textContent = "Nama tampilan maksimal 60 karakter.";
     return;
   }
-  if (whatsapp && !/^\\d{8,20}$/.test(whatsapp)) {
+  if (whatsapp && !/^\d{8,20}$/.test(whatsapp)) {
     profileMessage.textContent = "Nomor WhatsApp harus 8–20 digit. Gunakan kode negara, misalnya 62.";
     return;
   }
