@@ -82,3 +82,13 @@ loadNotifications().catch(error=>{
   console.error("Notification load failed:",error);
   summary.textContent="Terjadi kesalahan saat memuat notifikasi.";
 });
+
+
+// Live updates for this user's notification inbox.
+const {data:{user:liveUser}} = await supabase.auth.getUser();
+if (liveUser) {
+  const notificationChannel = supabase.channel("user-notifications:"+liveUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+liveUser.id},()=>loadNotifications())
+    .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Notification realtime:",status)});
+  window.addEventListener("beforeunload",()=>supabase.removeChannel(notificationChannel));
+}
