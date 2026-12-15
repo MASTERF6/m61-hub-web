@@ -10,6 +10,61 @@ const typeChips = [...document.querySelectorAll("[data-type-chip]")];
 let products = [];
 let chipType = "all";
 
+const quickView = document.getElementById("quickView");
+const quickViewClose = document.getElementById("quickViewClose");
+const quickViewVisual = document.getElementById("quickViewVisual");
+const quickViewMeta = document.getElementById("quickViewMeta");
+const quickViewTitle = document.getElementById("quickViewTitle");
+const quickViewShort = document.getElementById("quickViewShort");
+const quickViewDescription = document.getElementById("quickViewDescription");
+const quickViewPrice = document.getElementById("quickViewPrice");
+const quickViewFullLink = document.getElementById("quickViewFullLink");
+
+function openQuickView(product) {
+  quickViewMeta.textContent = formatCategory(product.category) + " · " +
+    (product.access_type === "free" ? "Free access" : "Paid access");
+  quickViewTitle.textContent = product.title || "Produk M61 Hub";
+  quickViewShort.textContent = product.short_description || "";
+  quickViewDescription.textContent = product.description || product.short_description || "Belum ada deskripsi untuk produk ini.";
+  quickViewPrice.textContent = formatPrice(product);
+  quickViewPrice.className = "quick-view-price " + (product.access_type === "free" ? "free" : "premium");
+  quickViewFullLink.href = "./product.html?slug=" + encodeURIComponent(product.slug);
+  quickViewVisual.replaceChildren();
+  const coverUrl = safeCoverUrl(product.cover_url);
+  if (coverUrl) {
+    const image = document.createElement("img");
+    image.src = coverUrl;
+    image.alt = "Gambar " + (product.title || "produk");
+    image.referrerPolicy = "no-referrer";
+    quickViewVisual.append(image);
+  } else {
+    const mark = document.createElement("span");
+    mark.className = "quick-view-mark";
+    mark.textContent = "M61";
+    quickViewVisual.append(mark);
+  }
+  quickView.hidden = false;
+  quickView.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  quickViewClose.focus();
+}
+
+function closeQuickView() {
+  quickView.hidden = true;
+  quickView.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+quickViewClose.addEventListener("click", closeQuickView);
+quickView.addEventListener("click", event => {
+  if (event.target === quickView) closeQuickView();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !quickView.hidden) closeQuickView();
+});
+
+
+
 function formatCategory(value) {
   const labels = {
     utility: "Utility",
@@ -78,9 +133,6 @@ function createProductCard(product) {
   const title = document.createElement("h2");
   title.textContent = product.title;
 
-  const description = document.createElement("p");
-  description.textContent = product.short_description || "Belum ada deskripsi singkat.";
-
   const bottom = document.createElement("div");
   bottom.className = "bottom";
   const price = document.createElement("span");
@@ -88,10 +140,11 @@ function createProductCard(product) {
   price.textContent = formatPrice(product);
   const tag = document.createElement("span");
   tag.className = "tag";
-  const detail = document.createElement("a");
-  detail.className = "tag";
-  detail.href = "./product.html?slug=" + encodeURIComponent(product.slug);
+  const detail = document.createElement("button");
+  detail.type = "button";
+  detail.className = "tag detail-trigger";
   detail.textContent = "LIHAT DETAIL";
+  detail.addEventListener("click", () => openQuickView(product));
   const favorite = document.createElement("button");
   favorite.type = "button";
   favorite.className = "tag";
@@ -128,7 +181,7 @@ function createProductCard(product) {
   favoriteRow.style.marginTop = "10px";
   favoriteRow.append(favorite);
 
-  body.append(meta, title, description, bottom, favoriteRow);
+  body.append(meta, title, bottom, favoriteRow);
   card.append(cover, body);
   return card;
 }
