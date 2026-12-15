@@ -29,6 +29,30 @@ function openQuickView(product) {
   const descriptionDetails = quickViewDescription.closest("details");
   descriptionDetails.open = false;
   descriptionDetails.hidden = !product.description || product.description === product.short_description;
+  const quickViewLinks = document.getElementById("quickViewLinks");
+  quickViewLinks.replaceChildren();
+  for (const [label, url] of [["Buka Game", product.game_url], ["Lihat Item", product.item_url]]) {
+    if (!url) continue;
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    link.className = "quick-view-extra-link";
+    quickViewLinks.append(link);
+  }
+  const showcase = document.getElementById("quickViewShowcase");
+  const showcaseVideo = document.getElementById("quickViewShowcaseVideo");
+  if (product.showcase_video_url) {
+    showcase.hidden = false;
+    showcaseVideo.src = product.showcase_video_url;
+    showcaseVideo.load();
+  } else {
+    showcase.hidden = true;
+    showcaseVideo.pause();
+    showcaseVideo.removeAttribute("src");
+    showcaseVideo.load();
+  }
   quickViewPrice.textContent = formatPrice(product);
   quickViewPrice.className = "quick-view-price " + (product.access_type === "free" ? "free" : "premium");
   quickViewFullLink.href = "./product.html?slug=" + encodeURIComponent(product.slug);
@@ -192,7 +216,7 @@ async function loadProducts() {
   try {
     const { data, error } = await supabase
       .from("products")
-      .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, created_at")
+      .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, created_at")
       .eq("status", "published")
       .order("created_at", { ascending: false });
 
