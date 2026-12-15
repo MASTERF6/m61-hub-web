@@ -13,6 +13,13 @@ const uploadFileButton = document.getElementById("uploadFileButton");
 const fileUploadStatus = document.getElementById("fileUploadStatus");
 const PRODUCT_FILES_BUCKET = "m61-product-files";
 const PRODUCT_COVERS_BUCKET = "m61-product-covers";
+const PRODUCT_SHOWCASE_BUCKET = "m61-product-showcases";
+const showcaseVideoInput = document.getElementById("showcaseVideoFile");
+const uploadShowcaseVideoButton = document.getElementById("uploadShowcaseVideoButton");
+const showcaseVideoStatus = document.getElementById("showcaseVideoStatus");
+const showcaseVideoPreview = document.getElementById("showcaseVideoPreview");
+const showcaseVideoPreviewWrap = document.getElementById("showcaseVideoPreviewWrap");
+let showcaseVideoObjectUrl = null;
 const coverFileInput = document.getElementById("coverFile");
 const uploadCoverButton = document.getElementById("uploadCoverButton");
 const coverUploadStatus = document.getElementById("coverUploadStatus");
@@ -29,7 +36,9 @@ const fields = {
   accessType,
   price: document.getElementById("price"),
   status: document.getElementById("status"),
-  coverUrl: document.getElementById("coverUrl")
+  coverUrl: document.getElementById("coverUrl"),
+  gameUrl: document.getElementById("gameUrl"),
+  itemUrl: document.getElementById("itemUrl")
 };
 
 let products = [];
@@ -137,7 +146,7 @@ async function loadProducts() {
   list.textContent = "Memuat produk...";
   const { data, error } = await supabase
     .from("products")
-    .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, status, created_at")
+    .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, status, created_at")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -161,6 +170,22 @@ async function selectProduct(id) {
   fields.price.value = String(product.price_idr || 0);
   fields.status.value = product.status || "draft";
   fields.coverUrl.value = product.cover_url || "";
+  fields.gameUrl.value = product.game_url || "";
+  fields.itemUrl.value = product.item_url || "";
+  showcaseVideoInput.value = "";
+  uploadShowcaseVideoButton.disabled = false;
+  showcaseVideoStatus.textContent = product.showcase_video_url
+    ? "Video showcase sudah tersedia. Unggah video baru untuk menggantinya."
+    : "Pilih video, lalu tekan Unggah video showcase.";
+  showcaseVideoPreview.pause();
+  if (product.showcase_video_url) {
+    showcaseVideoPreview.src = product.showcase_video_url;
+    showcaseVideoPreviewWrap.classList.remove("hidden");
+  } else {
+    showcaseVideoPreview.removeAttribute("src");
+    showcaseVideoPreview.load();
+    showcaseVideoPreviewWrap.classList.add("hidden");
+  }
   deliveryInput.value = "";
   document.getElementById("formTitle").textContent = "Edit produk";
   saveButton.textContent = "Simpan perubahan";
@@ -203,6 +228,8 @@ function validateForm() {
   const slug = fields.slug.value.trim();
   const price = Number(fields.price.value);
   const cover = fields.coverUrl.value.trim();
+  const gameUrl = fields.gameUrl.value.trim();
+  const itemUrl = fields.itemUrl.value.trim();
 
   if (!title || !slug) return "Nama produk dan slug wajib diisi.";
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.";
@@ -489,6 +516,87 @@ async function uploadProductCover() {
   }
 }
 
+
+function handleShowcaseVideoSelection() {
+  const file = showcaseVideoInput.files?.[0];
+  if (showcaseVideoObjectUrl) URL.revokeObjectURL(showcaseVideoObjectUrl);
+  showcaseVideoObjectUrl = null;
+  if (!file) return;
+  if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type)) {
+    showcaseVideoInput.value = "";
+    showcaseVideoStatus.textContent = "Format video harus MP4, WebM, atau MOV.";
+    return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    showcaseVideoInput.value = "";
+    showcaseVideoStatus.textContent = "Ukuran video maksimal 50 MB.";
+    return;
+  }
+  showcaseVideoObjectUrl = URL.createObjectURL(file);
+  showcaseVideoPreview.src = showcaseVideoObjectUrl;
+  showcaseVideoPreviewWrap.classList.remove("hidden");
+  showcaseVideoStatus.textContent = "Preview siap. Tekan Unggah video showcase.";
+}
+
+async function uploadShowcaseVideo() {
+  if (!selectedId) {
+    showcaseVideoStatus.textContent = "Simpan atau pilih produk terlebih dahulu.";
+    return;
+  }
+  const file = showcaseVideoInput.files?.[0];
+  if (!file) {
+    showcaseVideoStatus.textContent = "Pilih video showcase terlebih dahulu.";
+    return;
+  }
+  const allowed = {
+    "video/mp4": "mp4",
+    "video/webm": "webm",
+    "video/quicktime": "mov"
+  };
+  const extension = allowed[file.type];
+  if (!extension || file.size > 50 * 1024 * 1024) {
+    showcaseVideoStatus.textContent = "Gunakan MP4, WebM, atau MOV maksimal 50 MB.";
+    return;
+  }
+  uploadShowcaseVideoButton.disabled = true;
+  showcaseVideoStatus.textContent = "Mengunggah video showcase...";
+  try {
+    const path = selectedId + "/showcase." + extension;
+    const { data: existing, error: listError } = await supabase.storage
+      .from(PRODUCT_SHOWCASE_BUCKET).list(selectedId, { limit: 20 });
+    if (listError) throw listError;
+    const oldPaths = (existing || []).filter(item => /^showcase\.(mp4|webm|mov)$/i.test(item.name))
+      .map(item => selectedId + "/" + item.name);
+    if (oldPaths.length) {
+      const { error: removeError } = await supabase.storage.from(PRODUCT_SHOWCASE_BUCKET).remove(oldPaths);
+      if (removeError) throw removeError;
+    }
+    const { error: uploadError } = await supabase.storage.from(PRODUCT_SHOWCASE_BUCKET).upload(path, file, {
+      upsert: true, contentType: file.type, cacheControl: "3600"
+    });
+    if (uploadError) throw uploadError;
+    const { data: publicData } = supabase.storage.from(PRODUCT_SHOWCASE_BUCKET).getPublicUrl(path);
+    const publicUrl = publicData?.publicUrl;
+    if (!publicUrl) throw new Error("URL video gagal dibuat.");
+    const { error: updateError } = await supabase.from("products")
+      .update({ showcase_video_url: publicUrl }).eq("id", selectedId);
+    if (updateError) throw updateError;
+    showcaseVideoPreview.pause();
+    showcaseVideoPreview.src = publicUrl;
+    showcaseVideoPreview.load();
+    showcaseVideoPreviewWrap.classList.remove("hidden");
+    showcaseVideoInput.value = "";
+    showcaseVideoStatus.textContent = "Video showcase berhasil diunggah dan disimpan.";
+    showMessage("Video showcase produk berhasil diperbarui.", "success");
+    await loadProducts();
+  } catch (error) {
+    console.error("Showcase video upload failed:", error);
+    showcaseVideoStatus.textContent = "Upload video gagal: " + (error.message || "Kesalahan tidak diketahui");
+  } finally {
+    uploadShowcaseVideoButton.disabled = !selectedId;
+  }
+}
+
 async function initialize() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
@@ -545,6 +653,8 @@ form.addEventListener("submit", saveProduct);
 uploadFileButton.addEventListener("click", uploadProductFile);
 coverFileInput.addEventListener("change", handleCoverSelection);
 uploadCoverButton.addEventListener("click", uploadProductCover);
+showcaseVideoInput.addEventListener("change", handleShowcaseVideoSelection);
+uploadShowcaseVideoButton.addEventListener("click", uploadShowcaseVideo);
 deleteButton.addEventListener("click", deleteSelectedProduct);
 document.getElementById("newButton").addEventListener("click", resetForm);
 document.getElementById("resetButton").addEventListener("click", resetForm);
