@@ -136,6 +136,33 @@ function showState(message) {
   panel.hidden = true;
 }
 
+async function loadRobloxStockHistory(assetId) {
+  const wrap = document.getElementById("productStockHistory");
+  const list = document.getElementById("productStockHistoryList");
+  if (!wrap || !list || !assetId) return;
+  wrap.hidden = false;
+  list.textContent = "Memuat riwayat stok...";
+  const { data, error } = await supabase.from("roblox_stock_history")
+    .select("remaining_quantity,total_quantity,is_off_sale,checked_at")
+    .eq("item_id", assetId).order("checked_at", { ascending: false }).limit(20);
+  if (error) { list.textContent = "Riwayat belum tersedia. Pastikan migrasi Stock History sudah dijalankan."; return; }
+  if (!data?.length) { list.textContent = "Belum ada riwayat. Data mulai tercatat setelah pemeriksaan stok berhasil."; return; }
+  list.replaceChildren();
+  for (const row of data) {
+    const line = document.createElement("div");
+    line.className = "stock-history-row";
+    const quantity = document.createElement("strong");
+    quantity.textContent = new Intl.NumberFormat("id-ID").format(row.remaining_quantity) + " / " +
+      new Intl.NumberFormat("id-ID").format(row.total_quantity);
+    const time = document.createElement("span");
+    time.textContent = new Date(row.checked_at).toLocaleString("id-ID", {
+      day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+    line.append(quantity, time);
+    list.append(line);
+  }
+}
+
 async function loadDetail() {
   const slug = new URLSearchParams(window.location.search).get("slug");
   if (!slug || slug.length > 120) {
@@ -146,7 +173,7 @@ async function loadDetail() {
   try {
     const { data: product, error } = await supabase
       .from("products")
-      .select("id, slug, title, description, short_description, category, access_type, price_idr, game_url, item_url, status")
+      .select("id, slug, title, description, short_description, category, access_type, price_idr, cover_url, item_image_url, game_url, item_url, status")
       .eq("slug", slug)
       .eq("status", "published")
       .maybeSingle();
@@ -158,6 +185,17 @@ async function loadDetail() {
     }
 
     document.title = product.title + " — M61 Hub";
+    const detailCover = document.getElementById("detailCoverImage");
+    const detailCoverWrap = document.getElementById("detailCover");
+    const detailImageUrl = product.item_image_url || product.cover_url;
+    if (detailImageUrl) {
+      detailCover.src = detailImageUrl;
+      detailCover.alt = "Foto item " + product.title;
+      detailCoverWrap.classList.add("has-image");
+    } else {
+      detailCover.removeAttribute("src");
+      detailCoverWrap.classList.remove("has-image");
+    }
     document.getElementById("productCategory").textContent = formatCategory(product.category);
     document.getElementById("productAccess").textContent =
       product.access_type === "free" ? "Free product" : "Paid product";
@@ -192,6 +230,7 @@ async function loadDetail() {
     if (activeStockUrl) {
       document.getElementById("productStockRefresh").onclick = refreshProductStock;
       await refreshProductStock();
+      await loadRobloxStockHistory(getRobloxAssetId(activeStockUrl));
       productStockTimer = window.setInterval(() => {
         if (document.visibilityState === "visible") refreshProductStock();
       }, 60000);
