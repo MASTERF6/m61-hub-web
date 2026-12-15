@@ -229,7 +229,7 @@ initialize().catch(error=>{
 
 
 // Keep My Library and order history synchronized with server-side changes.
-const {data:{liveLibraryUser}}=await supabase.auth.getUser();
+const {data:{user:liveLibraryUser}}=await supabase.auth.getUser();
 if(liveLibraryUser){
   let libraryReloading=false;
   const reloadLibrary=async()=>{if(libraryReloading)return;libraryReloading=true;try{await initialize()}catch(e){console.warn("Live library refresh failed:",e)}finally{libraryReloading=false}};
