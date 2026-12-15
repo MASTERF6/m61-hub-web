@@ -558,7 +558,7 @@ async function loadProductFeedback(product) {
   if (entitlementError || purchaseError) {
     reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Status akses belum dapat diverifikasi."));
   } else if (!entitlementActive || !approvedOrder) {
-    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Ulasan dan edit ulasan hanya tersedia selama akses produk premium masih aktif."));
+    reviewFormArea.append(makeFeedbackNode("p", "feedback-note", "Ulasan dan edit ulasan hanya tersedia selama akses produk Paid masih aktif."));
   } else {
     const { data: existingReview, error: ownReviewError } = await supabase
       .from("product_reviews")
