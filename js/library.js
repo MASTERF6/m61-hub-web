@@ -6,6 +6,7 @@ const history = document.getElementById("orderHistory");
 const orderSummary = document.getElementById("orderSummary");
 const orderFilters = document.getElementById("orderFilters");
 const PRODUCT_FILES_BUCKET = "m61-product-files";
+const PAYMENT_PROOF_BUCKET = "m61-payment-proofs";
 let allOrders = [];
 let activeFilter = "all";
 
@@ -77,6 +78,28 @@ function renderOrderHistory() {
       line.append(node("div","status","" + statusLabel(order.status)));
       if (order.status === "pending") {
         line.append(node("p","muted","Pesanan menunggu pemeriksaan pembayaran oleh admin."));
+        if (order.payment_proof_url) {
+          const proofLink = node("a","btn","Lihat bukti pembayaran");
+          proofLink.href = order.payment_proof_url;
+          proofLink.target = "_blank";
+          proofLink.rel = "noopener noreferrer";
+          line.append(proofLink);
+          line.append(node("p","muted","Bukti pembayaran sudah diunggah. Kamu masih bisa menggantinya sebelum pesanan diproses."));
+        }
+        const proofLabel = node("label","muted",order.payment_proof_url ? "Ganti foto bukti pembayaran" : "Upload foto bukti pembayaran");
+        proofLabel.style.display = "block";
+        proofLabel.style.marginTop = "10px";
+        const proofInput = node("input","");
+        proofInput.type = "file";
+        proofInput.accept = "image/jpeg,image/png,image/webp";
+        proofInput.style.display = "block";
+        proofInput.style.marginTop = "7px";
+        const proofStatus = node("p","muted","");
+        const uploadButton = node("button","btn",order.payment_proof_url ? "Ganti Bukti Pembayaran" : "Upload Bukti Pembayaran");
+        uploadButton.type = "button";
+        uploadButton.disabled = false;
+        uploadButton.addEventListener("click",()=>uploadPaymentProof(order,proofInput,uploadButton,proofStatus));
+        line.append(proofLabel,proofInput,uploadButton,proofStatus);
       } else if (order.status === "approved") {
         line.append(node("p","muted","Pesanan disetujui. Periksa bagian My Library untuk melihat akses produk."));
       } else if (order.status === "rejected") {
@@ -86,6 +109,29 @@ function renderOrderHistory() {
     }
     history.append(card);
   }
+}
+
+
+async function uploadPaymentProof(order,input,button,status){
+  const file=input.files?.[0];
+  if(!file){status.textContent="Pilih foto bukti pembayaran terlebih dahulu.";return;}
+  const allowed=["image/jpeg","image/png","image/webp"];
+  if(!allowed.includes(file.type)){status.textContent="Format harus JPG, PNG, atau WebP.";return;}
+  if(file.size>5*1024*1024){status.textContent="Ukuran foto maksimal 5 MB.";return;}
+  button.disabled=true;status.textContent="Mengunggah bukti pembayaran...";
+  const extension=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
+  const path=liveLibraryUser.id+"/"+order.id+"/proof."+extension;
+  try{
+    const {error:uploadError}=await supabase.storage.from(PAYMENT_PROOF_BUCKET).upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+    if(uploadError)throw uploadError;
+    const {error:saveError}=await supabase.from("payment_proofs").upsert({order_id:order.id,user_id:liveLibraryUser.id,storage_path:path,mime_type:file.type,uploaded_at:new Date().toISOString()},{onConflict:"order_id"});
+    if(saveError)throw saveError;
+    status.textContent="Bukti pembayaran berhasil diunggah.";
+    await initialize();
+  }catch(error){
+    console.error("Payment proof upload failed:",error);
+    status.textContent="Gagal mengunggah: "+(error.message||"Kesalahan tidak diketahui");
+  }finally{button.disabled=false;}
 }
 
 async function initialize() {
@@ -198,14 +244,19 @@ async function initialize() {
 
   const {data:orders,error:orderError} = await supabase
     .from("orders")
-    .select("id,cart_group_id,amount_idr,status,created_at,products(title)")
+    .select("id,cart_group_id,amount_idr,status,created_at,products(title),payment_proofs(storage_path,uploaded_at)")
     .order("created_at",{ascending:false});
   if (orderError) {
     orderSummary.textContent = "Riwayat pesanan gagal dimuat.";
     history.textContent = orderError.message;
     return;
   }
-  allOrders = orders || [];
+  allOrders = await Promise.all((orders || []).map(async order=>{
+    const proof = Array.isArray(order.payment_proofs) ? order.payment_proofs[0] : order.payment_proofs;
+    if (!proof?.storage_path) return order;
+    const {data:signed,error:signedError}=await supabase.storage.from(PAYMENT_PROOF_BUCKET).createSignedUrl(proof.storage_path,3600);
+    return {...order,payment_proof_url:signedError?null:signed?.signedUrl||null};
+  }));
   renderOrderHistory();
 }
 
