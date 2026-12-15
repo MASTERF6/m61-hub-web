@@ -158,7 +158,6 @@ async function loadPremiumAccess(product) {
   const checkoutPanel = document.createElement("section");
   checkoutPanel.className = "notice";
   checkoutPanel.hidden = true;
-  checkoutPanel.style.display = "grid";
   checkoutPanel.style.gap = "10px";
 
   const voucherLabel = document.createElement("label");
