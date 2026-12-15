@@ -163,6 +163,15 @@ async function loadRobloxStockHistory(assetId) {
   }
 }
 
+async function loadProductShowcaseGallery(productId,title){
+ const section=document.getElementById("detailShowcaseGallery"),img=document.getElementById("detailShowcaseImage"),count=document.getElementById("detailShowcaseCount"),prev=document.getElementById("detailShowcasePrev"),next=document.getElementById("detailShowcaseNext");
+ const {data,error}=await supabase.from("product_showcase_images").select("id,image_url,sort_order").eq("product_id",productId).order("sort_order").order("created_at");
+ if(error||!data?.length){section.hidden=true;return;}let index=0;
+ const show=n=>{index=(n+data.length)%data.length;img.src=data[index].image_url;img.alt="Foto showcase "+title;count.textContent=(index+1)+" / "+data.length;prev.disabled=next.disabled=data.length<2;};
+ prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);
+ let x=null;img.ontouchstart=e=>x=e.touches[0].clientX;img.ontouchend=e=>{if(x===null)return;const delta=e.changedTouches[0].clientX-x;if(Math.abs(delta)>35)show(index+(delta<0?1:-1));x=null;};show(0);section.hidden=false;
+}
+
 async function loadDetail() {
   const slug = new URLSearchParams(window.location.search).get("slug");
   if (!slug || slug.length > 120) {
@@ -185,6 +194,7 @@ async function loadDetail() {
     }
 
     document.title = product.title + " — M61 Hub";
+    await loadProductShowcaseGallery(product.id,product.title);
     const detailCover = document.getElementById("detailCoverImage");
     const detailCoverWrap = document.getElementById("detailCover");
     const detailImageUrl = product.item_image_url || product.cover_url;
