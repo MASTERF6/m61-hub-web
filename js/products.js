@@ -100,6 +100,9 @@ function safeCoverUrl(value) {
 function createProductCard(product) {
   const card = document.createElement("article");
   card.className = "card";
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", "Lihat detail produk " + (product.title || "M61 Hub"));
 
   const cover = document.createElement("div");
   cover.className = "cover";
@@ -108,7 +111,7 @@ function createProductCard(product) {
   if (coverUrl) {
     const image = document.createElement("img");
     image.src = coverUrl;
-    image.alt = "";
+    image.alt = product.title ? "Gambar " + product.title : "Gambar produk";
     image.loading = "lazy";
     image.referrerPolicy = "no-referrer";
     cover.append(image);
@@ -119,70 +122,16 @@ function createProductCard(product) {
     cover.append(mark);
   }
 
-  const body = document.createElement("div");
-  body.className = "body";
-
-  const meta = document.createElement("div");
-  meta.className = "meta";
-  const category = document.createElement("span");
-  category.textContent = formatCategory(product.category);
-  const access = document.createElement("span");
-  access.textContent = product.access_type === "free" ? "Free access" : "Paid access";
-  meta.append(category, access);
-
-  const title = document.createElement("h2");
-  title.textContent = product.title;
-
-  const bottom = document.createElement("div");
-  bottom.className = "bottom";
-  const price = document.createElement("span");
-  price.className = "price " + (product.access_type === "free" ? "free" : "premium");
-  price.textContent = formatPrice(product);
-  const tag = document.createElement("span");
-  tag.className = "tag";
-  const detail = document.createElement("button");
-  detail.type = "button";
-  detail.className = "tag detail-trigger";
-  detail.textContent = "LIHAT DETAIL";
-  detail.addEventListener("click", () => openQuickView(product));
-  const favorite = document.createElement("button");
-  favorite.type = "button";
-  favorite.className = "tag";
-  favorite.textContent = "♡ Favorit";
-  favorite.style.cursor = "pointer";
-  favorite.addEventListener("click", async () => {
-    favorite.disabled = true;
-    const { data: authData } = await supabase.auth.getUser();
-    if (!authData?.user) {
-      window.location.href = "./login.html?redirect=" + encodeURIComponent("./products.html");
-      favorite.disabled = false;
-      return;
+  const showDetails = () => openQuickView(product);
+  card.addEventListener("click", showDetails);
+  card.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      showDetails();
     }
-    const { data: existing, error: findError } = await supabase
-      .from("wishlist_items").select("id").eq("product_id", product.id).maybeSingle();
-    if (findError) {
-      alert("Wishlist belum siap. Pastikan migrasi Wishlist sudah dijalankan.");
-      favorite.disabled = false;
-      return;
-    }
-    if (existing) {
-      const { error } = await supabase.from("wishlist_items").delete().eq("id", existing.id);
-      if (!error) favorite.textContent = "♡ Favorit";
-      else alert("Gagal menghapus favorit: " + error.message);
-    } else {
-      const { error } = await supabase.from("wishlist_items").insert({ product_id: product.id });
-      if (!error) favorite.textContent = "♥ Tersimpan";
-      else alert("Gagal menyimpan favorit: " + error.message);
-    }
-    favorite.disabled = false;
   });
-  bottom.append(price, detail);
-  const favoriteRow = document.createElement("div");
-  favoriteRow.style.marginTop = "10px";
-  favoriteRow.append(favorite);
 
-  body.append(meta, title, bottom, favoriteRow);
-  card.append(cover, body);
+  card.append(cover);
   return card;
 }
 
