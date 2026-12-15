@@ -168,8 +168,8 @@
     @media (max-width: 650px) {
       .nav-wrap { width: min(100% - 28px, 1160px); height: 64px; }
       .nav-links { display: none; }
-      .nav-actions .button-quiet:not(#libraryNav) { display: none; }
-      .nav-actions #libraryNav { min-height: 38px; padding: 0 10px; font-size: 11px; }
+      .nav-actions .button-quiet:not(#libraryNav):not(#notificationsNav) { display: none; }
+      .nav-actions #libraryNav, .nav-actions #notificationsNav { min-height: 38px; padding: 0 10px; font-size: 11px; }
       .mobile-menu { display: inline-flex; }
       .hero { width: min(100% - 32px, 1160px); padding: 58px 0 38px; }
       .hero-grid { grid-template-columns: 1fr; }
@@ -489,6 +489,7 @@
     loadHomeProducts();
   </script>
 
+  <script type="module" src="./js/notifications-badge.js"></script>
   <script type="module">
     import { supabase } from "./js/supabase.js";
 
