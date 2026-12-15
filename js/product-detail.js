@@ -333,7 +333,6 @@ async function loadPremiumAccess(product) {
     }
 
     orderCreated = true;
-    orderCreated = true;
     checkoutPanel.replaceChildren();
     const success = document.createElement("p");
     success.textContent = "Pesanan berhasil dibuat dan menunggu konfirmasi pembayaran admin. Tidak ada pengalihan ke WhatsApp.";
