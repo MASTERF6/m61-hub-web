@@ -66,6 +66,7 @@ async function loadDetail() {
     price.className = "price " + (product.access_type === "free" ? "free" : "premium");
 
     accessArea.replaceChildren();
+    await renderFavoriteButton(product);
 
     if (product.access_type === "premium") {
       await loadPremiumAccess(product);
@@ -80,6 +81,38 @@ async function loadDetail() {
     console.error("Product detail load failed:", error);
     showState("Detail produk gagal dimuat. Pastikan SQL katalog dan kebijakan database sudah dijalankan.");
   }
+}
+
+async function renderFavoriteButton(product) {
+  const { data: authData } = await supabase.auth.getUser();
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "button";
+  button.textContent = "♡ Simpan ke Wishlist";
+  button.addEventListener("click", async () => {
+    const user = authData?.user;
+    if (!user) {
+      window.location.href = "./login.html?redirect=" + encodeURIComponent("./product.html?slug=" + product.slug);
+      return;
+    }
+    button.disabled = true;
+    const { data: existing, error: findError } = await supabase
+      .from("wishlist_items").select("id").eq("product_id", product.id).maybeSingle();
+    if (findError) {
+      button.textContent = "Wishlist belum siap";
+      button.disabled = false;
+      return;
+    }
+    if (existing) {
+      const { error } = await supabase.from("wishlist_items").delete().eq("id", existing.id);
+      button.textContent = error ? "Gagal menghapus" : "♡ Simpan ke Wishlist";
+    } else {
+      const { error } = await supabase.from("wishlist_items").insert({ product_id: product.id });
+      button.textContent = error ? "Gagal menyimpan" : "♥ Tersimpan di Wishlist";
+    }
+    button.disabled = false;
+  });
+  accessArea.append(button);
 }
 
 async function loadPremiumAccess(product) {
