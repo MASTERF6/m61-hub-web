@@ -984,3 +984,15 @@ initialize().then(async () => {
   }
 });
 
+
+
+// Live admin order queue updates.
+const {data:{liveAdminUser}}=await supabase.auth.getUser();
+if(liveAdminUser && ordersList && !document.querySelector(".dashboard-container")){
+  let adminOrderReloading=false;
+  const reloadAdminOrders=async()=>{if(adminOrderReloading)return;adminOrderReloading=true;try{await loadOrders()}catch(e){ordersMessage.textContent="Gagal memperbarui pesanan: "+e.message}finally{adminOrderReloading=false}};
+  const adminOrdersChannel=supabase.channel("admin-orders-live:"+liveAdminUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"orders"},reloadAdminOrders)
+    .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Admin orders realtime:",status)});
+  window.addEventListener("beforeunload",()=>supabase.removeChannel(adminOrdersChannel));
+}
