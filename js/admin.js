@@ -943,7 +943,7 @@ function formatUserDate(value) {
 function renderUsers() {
   const term = userSearch.value.trim().toLowerCase();
   const filtered = registeredUsers.filter(user =>
-    (user.email || "").toLowerCase().includes(term)
+    ((user.email || "") + " " + (user.display_name || "") + " " + (user.whatsapp || "")).toLowerCase().includes(term)
   );
   usersList.replaceChildren();
   if (!filtered.length) {
@@ -962,7 +962,13 @@ function renderUsers() {
     const created = document.createElement("div");
     created.className = "order-meta";
     created.textContent = "Terdaftar: " + formatUserDate(user.created_at);
-    card.append(email, role, created);
+    const customerName = document.createElement("div");
+    customerName.className = "order-meta";
+    customerName.textContent = "Nama: " + (user.display_name || "Belum diatur");
+    const whatsapp = document.createElement("div");
+    whatsapp.className = "order-meta";
+    whatsapp.textContent = "WhatsApp: " + (user.whatsapp || "Belum diatur");
+    card.append(email, customerName, whatsapp, role, created);
     usersList.append(card);
   }
 }
@@ -971,7 +977,7 @@ async function loadUsers() {
   usersMessage.textContent = "Memuat daftar akun...";
   const { data, error } = await supabase
     .from("profiles")
-    .select("id,email,role,created_at")
+    .select("id,email,role,created_at,display_name,whatsapp")
     .order("created_at", { ascending: false });
   if (error) throw error;
   registeredUsers = data || [];
