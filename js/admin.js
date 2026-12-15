@@ -278,7 +278,7 @@ async function saveProduct(event) {
         .from("products")
         .update(payload)
         .eq("id", selectedId)
-        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, status, created_at")
+        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, status, created_at")
         .single();
       if (error) throw error;
       savedProduct = data;
@@ -287,7 +287,7 @@ async function saveProduct(event) {
       const { data, error } = await supabase
         .from("products")
         .insert({ ...payload, created_by: user?.id || null })
-        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, status, created_at")
+        .select("id, slug, title, short_description, description, category, access_type, price_idr, cover_url, game_url, item_url, showcase_video_url, status, created_at")
         .single();
       if (error) throw error;
       savedProduct = data;
