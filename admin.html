@@ -143,6 +143,14 @@
             <div class="field"><label for="price">Harga (IDR)</label><input id="price" type="number" min="0" step="1000" value="0" inputmode="numeric"></div>
             <div class="field"><label for="status">Status publikasi</label><select id="status"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
             <div class="field full">
+              <label for="itemImageFile">Foto item / tampilan asli (opsional)</label>
+              <input id="itemImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+              <p class="hint">Foto item ditampilkan terpisah dari cover promosi. JPG, PNG, WebP maksimal 5 MB. Simpan produk terlebih dahulu sebelum mengunggah.</p>
+              <div id="itemImagePreviewWrap" class="hidden" style="margin-top:10px"><img id="itemImagePreview" alt="Preview foto item" style="display:block;width:100%;max-width:360px;max-height:220px;object-fit:contain;background:#090e19;border:1px solid var(--line);border-radius:10px"></div>
+              <button class="btn" id="uploadItemImageButton" type="button" disabled style="margin-top:10px">Unggah foto item</button>
+              <p class="hint" id="itemImageUploadStatus">Simpan produk terlebih dahulu untuk mengaktifkan upload foto item.</p>
+            </div>
+            <div class="field full">
               <label for="coverFile">Foto / screenshot cover produk</label>
               <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp">
               <p class="hint">Pilih gambar dari galeri HP atau folder komputer. JPG, PNG, WebP maksimal 5 MB. Simpan produk terlebih dahulu sebelum mengunggah cover.</p>
