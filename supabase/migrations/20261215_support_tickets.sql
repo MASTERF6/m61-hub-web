@@ -80,6 +80,7 @@ with check (public.is_admin() and sender_id = auth.uid() and sender_role = 'admi
 create or replace function public.touch_support_ticket_updated_at()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
