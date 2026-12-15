@@ -206,7 +206,7 @@ function validateForm() {
 
   if (!title || !slug) return "Nama produk dan slug wajib diisi.";
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.";
-  if (fields.accessType.value === "premium" && (!Number.isInteger(price) || price <= 0)) return "Harga produk premium harus lebih dari 0.";
+  if (fields.accessType.value === "premium" && (!Number.isInteger(price) || price <= 0)) return "Harga produk Paid harus lebih dari 0.";
   if (fields.accessType.value === "free" && price !== 0) return "Produk gratis harus memiliki harga 0.";
   if (cover) {
     try {
