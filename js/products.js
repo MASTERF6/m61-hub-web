@@ -29,7 +29,8 @@ function getRobloxAssetId(value) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    if (!["roblox.com", "www.roblox.com"].includes(url.hostname.toLowerCase())) return null;
+    const host = url.hostname.toLowerCase();
+    if (host !== "roblox.com" && !host.endsWith(".roblox.com")) return null;
     const match = url.pathname.match(/^\/catalog\/(\d+)(?:\/|$)/i);
     return match ? match[1] : null;
   } catch {
@@ -155,7 +156,7 @@ function openQuickView(product) {
   quickViewPrice.className = "quick-view-price " + (product.access_type === "free" ? "free" : "premium");
   quickViewFullLink.href = "./product.html?slug=" + encodeURIComponent(product.slug);
   updateStockElement(
-    product.category === "ugc" ? product.item_url : null,
+    product.item_url,
     quickViewStockValue,
     quickViewStockNote,
     quickViewStock
@@ -269,7 +270,7 @@ function createProductCard(product) {
 
   // Panel stok hanya ditampilkan untuk produk UGC yang memiliki URL katalog Roblox.
   let stock = null;
-  if (product.category === "ugc" && product.item_url) {
+  if (product.item_url && getRobloxAssetId(product.item_url)) {
     stock = document.createElement("div");
     stock.className = "ugc-stock loading";
     const stockLabel = document.createElement("small");
@@ -281,11 +282,14 @@ function createProductCard(product) {
     stockNote.className = "ugc-stock-note";
     stockNote.textContent = "Memeriksa stok...";
     stock.append(stockLabel, stockValue, stockNote);
-    info.append(stock);
-    updateStockElement(product.item_url, stockValue, stockNote, stock);
+
   }
 
   info.append(meta, title, description);
+  if (stock) {
+    info.append(stock);
+    updateStockElement(product.item_url, stock.querySelector(".ugc-stock strong"), stock.querySelector(".ugc-stock-note"), stock);
+  }
 
   const bottom = document.createElement("div");
   bottom.className = "card-bottom";
@@ -377,7 +381,7 @@ const catalogPoll=window.setInterval(refreshCatalog,15000);
 const ugcStockPoll=window.setInterval(()=>{
   if(document.visibilityState==="hidden")return;
   for(const product of products){
-    if(product.category==="ugc" && product.item_url){
+    if(product.item_url && getRobloxAssetId(product.item_url)){
       const id=getRobloxAssetId(product.item_url);
       if(id) ugcStockCache.delete(id);
     }
