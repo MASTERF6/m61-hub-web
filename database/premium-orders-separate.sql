@@ -3,7 +3,7 @@
 -- Safe for projects where public.orders already belongs to the legacy store.
 -- This migration NEVER alters, renames, or deletes public.orders.
 -- Run in Supabase SQL Editor after marketplace.sql, product-delivery.sql,
--- the profiles/is_admin setup, and the coupon preview function.
+-- and the profiles/is_admin setup. Voucher schema and coupon functions are included here.
 
 -- Voucher storage used by the admin voucher page.
 create table if not exists public.vouchers (
