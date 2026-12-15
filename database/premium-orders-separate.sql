@@ -5,6 +5,32 @@
 -- Run in Supabase SQL Editor after marketplace.sql, product-delivery.sql,
 -- and the profiles/is_admin setup. Voucher schema and coupon functions are included here.
 
+-- Ensure the profile table and admin predicate exist before creating RLS policies.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  role text not null default 'user',
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $m61$
+  select exists (
+    select 1
+    from public.profiles
+    where id = auth.uid()
+      and role = 'admin'
+  );
+$m61$;
+
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
 -- Voucher storage used by the admin voucher page.
 create table if not exists public.vouchers (
   id uuid primary key default gen_random_uuid(),
