@@ -313,9 +313,10 @@ async function loadPremiumAccess(product) {
 
   createOrder.addEventListener("click", async () => {
     if (!confirmCheck.checked || orderCreated) return;
-    const total = previewData?.total_after_discount_idr ?? product.price_idr;
-    if (!window.confirm("Buat pesanan untuk " + product.title + " dengan total " + money(total) + "?")) return;
 
+    // Open a tab synchronously from the click so the browser does not block
+    // the WhatsApp hand-off after the asynchronous order creation.
+    const whatsappTab = window.open("about:blank", "_blank");
     createOrder.disabled = true;
     applyVoucher.disabled = true;
     cancel.disabled = true;
@@ -325,6 +326,7 @@ async function loadPremiumAccess(product) {
       p_coupon_code: appliedCoupon || null
     });
     if (error) {
+      if (whatsappTab) whatsappTab.close();
       feedback.textContent = "Pesanan gagal dibuat: " + error.message;
       createOrder.disabled = !confirmCheck.checked;
       applyVoucher.disabled = false;
@@ -333,9 +335,26 @@ async function loadPremiumAccess(product) {
     }
 
     orderCreated = true;
+    const message = [
+      "Halo Admin M61 Hub, saya ingin konfirmasi pembayaran untuk pesanan.",
+      "Email akun: " + (authData?.user?.email || ""),
+      "Produk: " + product.title,
+      "Checkout Group ID: " + data.cart_group_id,
+      "Order IDs: " + (data.order_ids || []).join(", "),
+      "Subtotal: " + money(data.subtotal_idr),
+      "Diskon voucher: " + money(data.discount_idr),
+      "Kode voucher: " + (data.coupon_code || "Tidak ada"),
+      "Total: " + money(data.total_idr),
+      "Mohon arahan pembayaran. Terima kasih."
+    ].join("\\n");
+    const whatsappUrl = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
+    if (whatsappTab) {
+      whatsappTab.location.href = whatsappUrl;
+    }
+
     checkoutPanel.replaceChildren();
     const success = document.createElement("p");
-    success.textContent = "Pesanan berhasil dibuat dan menunggu konfirmasi pembayaran admin. Tidak ada pengalihan ke WhatsApp.";
+    success.textContent = "Pesanan berhasil dibuat. WhatsApp dibuka untuk konfirmasi pembayaran manual.";
     const orderInfo = document.createElement("p");
     orderInfo.className = "feedback-note";
     orderInfo.textContent = "ID checkout: " + data.cart_group_id + " · Total: " + money(data.total_idr);
@@ -343,7 +362,17 @@ async function loadPremiumAccess(product) {
     libraryLink.className = "button";
     libraryLink.href = "./library.html";
     libraryLink.textContent = "Lihat status pesanan di My Library";
-    checkoutPanel.append(success, orderInfo, libraryLink);
+    if (!whatsappTab) {
+      const whatsappLink = document.createElement("a");
+      whatsappLink.className = "button";
+      whatsappLink.href = whatsappUrl;
+      whatsappLink.target = "_blank";
+      whatsappLink.rel = "noopener noreferrer";
+      whatsappLink.textContent = "Buka WhatsApp untuk konfirmasi";
+      checkoutPanel.append(success, orderInfo, whatsappLink, libraryLink);
+    } else {
+      checkoutPanel.append(success, orderInfo, libraryLink);
+    }
     addToCart.disabled = true;
     buyNow.textContent = "Pesanan Dibuat";
   });
