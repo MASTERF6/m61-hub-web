@@ -3,7 +3,11 @@ import { supabase } from "./supabase.js";
 const state = document.getElementById("libraryState");
 const items = document.getElementById("libraryItems");
 const history = document.getElementById("orderHistory");
+const orderSummary = document.getElementById("orderSummary");
+const orderFilters = document.getElementById("orderFilters");
 const PRODUCT_FILES_BUCKET = "m61-product-files";
+let allOrders = [];
+let activeFilter = "all";
 
 function node(tag, className, text) {
   const el = document.createElement(tag);
@@ -16,6 +20,74 @@ function price(value) {
   return new Intl.NumberFormat("id-ID", {style:"currency",currency:"IDR",maximumFractionDigits:0}).format(value || 0);
 }
 
+function statusLabel(status) {
+  return ({pending:"Menunggu konfirmasi",approved:"Disetujui",rejected:"Ditolak"})[status] || status || "Tidak diketahui";
+}
+
+function renderOrderHistory() {
+  const counts = {pending:0,approved:0,rejected:0};
+  for (const order of allOrders) counts[order.status] = (counts[order.status] || 0) + 1;
+  orderSummary.textContent = allOrders.length
+    ? allOrders.length + " item pesanan · " + counts.pending + " menunggu · " + counts.approved + " disetujui · " + counts.rejected + " ditolak."
+    : "Belum ada pesanan.";
+
+  history.replaceChildren();
+  const filtered = activeFilter === "all" ? allOrders : allOrders.filter(order => order.status === activeFilter);
+  if (!filtered.length) {
+    history.textContent = activeFilter === "all" ? "Belum ada pesanan." : "Tidak ada pesanan dengan status ini.";
+    return;
+  }
+
+  const groups = new Map();
+  for (const order of filtered) {
+    const key = order.cart_group_id || order.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(order);
+  }
+
+  for (const [groupId, group] of groups) {
+    const card = node("article","item");
+    const total = group.reduce((sum, order) => sum + Number(order.amount_idr || 0), 0);
+    const groupStatus = group.every(order => order.status === group[0].status)
+      ? group[0].status : "mixed";
+    card.append(node("div","meta","PESANAN · " + new Date(group[0].created_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})));
+    card.append(node("h2","",group.length > 1 ? group.length + " produk dalam satu checkout" : (group[0].products?.title || "Pesanan produk")));
+    card.append(node("p","muted","Total pesanan: " + price(total)));
+    if (groupStatus === "mixed") {
+      card.append(node("p","status","Status: beberapa status"));
+    } else {
+      card.append(node("p","status","Status: " + statusLabel(groupStatus)));
+    }
+
+    const idRow = node("p","muted","ID checkout: " + groupId);
+    const copyId = node("button","btn","Salin ID");
+    copyId.type = "button";
+    copyId.addEventListener("click",async()=>{
+      try { await navigator.clipboard.writeText(groupId); copyId.textContent = "ID tersalin"; }
+      catch { copyId.textContent = "Gagal menyalin"; }
+      window.setTimeout(()=>{copyId.textContent="Salin ID";},1800);
+    });
+    idRow.append(" ",copyId);
+    card.append(idRow);
+
+    for (const order of group) {
+      const line = node("div","order");
+      line.append(node("strong","",order.products?.title || "Produk"));
+      line.append(node("div","muted",price(order.amount_idr)));
+      line.append(node("div","status","" + statusLabel(order.status)));
+      if (order.status === "pending") {
+        line.append(node("p","muted","Pesanan menunggu pemeriksaan pembayaran oleh admin."));
+      } else if (order.status === "approved") {
+        line.append(node("p","muted","Pesanan disetujui. Periksa bagian My Library untuk melihat akses produk."));
+      } else if (order.status === "rejected") {
+        line.append(node("p","muted","Pesanan ditolak. Hubungi admin jika kamu merasa ini keliru."));
+      }
+      card.append(line);
+    }
+    history.append(card);
+  }
+}
+
 async function initialize() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
@@ -24,6 +96,7 @@ async function initialize() {
     link.href = "./login.html";
     state.append(link);
     history.textContent = "Login diperlukan.";
+    orderSummary.textContent = "Login diperlukan.";
     return;
   }
 
@@ -33,7 +106,7 @@ async function initialize() {
     .order("granted_at", {ascending:false});
 
   if (error) {
-    state.textContent = "Library belum dapat dimuat. Pastikan database/orders-and-access.sql sudah dijalankan. " + error.message;
+    state.textContent = "Library belum dapat dimuat. " + error.message;
   } else {
     const available = (entitlements || []).filter(row => row.products);
     const activeCount = available.filter(row => !row.expires_at || new Date(row.expires_at).getTime() > Date.now()).length;
@@ -49,67 +122,56 @@ async function initialize() {
       card.append(node("p","muted",product.description || "Produk premium M61 Hub."));
       const expiresAt = row.expires_at ? new Date(row.expires_at) : null;
       const isExpired = expiresAt && expiresAt.getTime() <= Date.now();
-      card.append(node("p", isExpired ? "status" : "meta", isExpired
+      card.append(node("p",isExpired ? "status" : "meta",isExpired
         ? "Akses berakhir: " + expiresAt.toLocaleString("id-ID")
         : expiresAt ? "Akses sampai: " + expiresAt.toLocaleString("id-ID") : "Akses tanpa batas waktu"));
       if (isExpired) {
         card.append(node("p","muted","Masa akses produk ini sudah berakhir. Hubungi admin untuk meminta perpanjangan akses."));
-        const message = [
-          "Halo Admin M61 Hub, saya ingin memperpanjang akses produk.",
-          "Produk: " + (product.title || "Tidak diketahui"),
-          "Email akun: " + (user.email || "Tidak tersedia"),
-          "Status: akses telah berakhir pada " + expiresAt.toLocaleString("id-ID"),
-          "Mohon info cara memperpanjang akses. Terima kasih."
-        ].join("\n");
+        const message = ["Halo Admin M61 Hub, saya ingin memperpanjang akses produk.","Produk: " + product.title,"Email akun: " + (user.email || "Tidak tersedia"),"Mohon info cara memperpanjang akses. Terima kasih."].join("\n");
         const contact = node("a","btn","Perpanjang Akses via WhatsApp");
         contact.href = "https://wa.me/6289602544785?text=" + encodeURIComponent(message);
         contact.target = "_blank";
         contact.rel = "noopener noreferrer";
-        contact.setAttribute("aria-label","Hubungi admin M61 Hub untuk memperpanjang akses " + (product.title || "produk"));
         card.append(contact);
         items.append(card);
         continue;
       }
+
       const delivery = product.product_deliveries;
       const content = Array.isArray(delivery) ? delivery[0]?.content : delivery?.content;
       let hasPackageFile = false;
-      const { data: files, error: filesError } = await supabase.storage
-        .from(PRODUCT_FILES_BUCKET)
-        .list(product.id, { limit: 20 });
+      const { data: files, error: filesError } = await supabase.storage.from(PRODUCT_FILES_BUCKET).list(product.id,{limit:20});
       if (!filesError && files?.length) {
         const packageFile = files.find(file => /^package\.(lua|zip)$/i.test(file.name));
         if (packageFile) {
           hasPackageFile = true;
           const path = product.id + "/" + packageFile.name;
           const expiryMinutes = 10;
-          const { data: signed, error: signedError } = await supabase.storage
-            .from(PRODUCT_FILES_BUCKET)
-            .createSignedUrl(path, expiryMinutes * 60, { download: packageFile.name });
+          const { data: signed, error: signedError } = await supabase.storage.from(PRODUCT_FILES_BUCKET).createSignedUrl(path,expiryMinutes*60,{download:packageFile.name});
           if (!signedError && signed?.signedUrl) {
-            const download = node("a", "btn", "Unduh " + packageFile.name);
+            const download = node("a","btn","Unduh " + packageFile.name);
             download.href = signed.signedUrl;
             download.target = "_blank";
             download.rel = "noopener noreferrer";
             card.append(download);
             card.append(node("p","muted","Tautan unduhan sementara berlaku selama " + expiryMinutes + " menit."));
             if (/\.lua$/i.test(packageFile.name)) {
-              const copyFile = node("button", "btn", "Salin isi file Lua");
+              const copyFile = node("button","btn","Salin isi file Lua");
               copyFile.type = "button";
-              copyFile.addEventListener("click", async () => {
+              copyFile.addEventListener("click",async()=>{
                 copyFile.disabled = true;
                 copyFile.textContent = "Membaca file...";
                 try {
-                  const { data: blob, error: blobError } = await supabase.storage
-                    .from(PRODUCT_FILES_BUCKET).download(path);
+                  const {data:blob,error:blobError} = await supabase.storage.from(PRODUCT_FILES_BUCKET).download(path);
                   if (blobError) throw blobError;
                   await navigator.clipboard.writeText(await blob.text());
                   copyFile.textContent = "Berhasil disalin";
-                } catch (copyError) {
-                  console.error("Lua copy failed:", copyError);
+                } catch(copyError) {
+                  console.error("Lua copy failed:",copyError);
                   copyFile.textContent = "Gagal menyalin — gunakan Unduh";
                 } finally {
                   copyFile.disabled = false;
-                  window.setTimeout(() => { copyFile.textContent = "Salin isi file Lua"; }, 2500);
+                  window.setTimeout(()=>{copyFile.textContent="Salin isi file Lua";},2500);
                 }
               });
               card.append(copyFile);
@@ -117,7 +179,6 @@ async function initialize() {
           }
         }
       }
-
       if (content) {
         const code = node("pre","code",content);
         const copy = node("button","btn","Salin konten");
@@ -135,26 +196,33 @@ async function initialize() {
     }
   }
 
-  const { data: orders, error: orderError } = await supabase
+  const {data:orders,error:orderError} = await supabase
     .from("orders")
-    .select("id,amount_idr,status,created_at,products(title)")
+    .select("id,cart_group_id,amount_idr,status,created_at,products(title)")
     .order("created_at",{ascending:false});
   if (orderError) {
-    history.textContent = "Riwayat pesanan gagal dimuat: " + orderError.message;
+    orderSummary.textContent = "Riwayat pesanan gagal dimuat.";
+    history.textContent = orderError.message;
     return;
   }
-  history.replaceChildren();
-  if (!orders?.length) {
-    history.textContent = "Belum ada pesanan.";
-    return;
-  }
-  for (const order of orders) {
-    const row = node("div","order");
-    row.append(node("strong","",order.products?.title || "Produk"));
-    row.append(node("div","muted",price(order.amount_idr) + " · " + new Date(order.created_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})));
-    row.append(node("div","status","Status: " + order.status));
-    history.append(row);
-  }
+  allOrders = orders || [];
+  renderOrderHistory();
 }
 
-initialize();
+if (orderFilters) {
+  orderFilters.addEventListener("click",event=>{
+    const button = event.target.closest("button[data-status]");
+    if (!button) return;
+    activeFilter = button.dataset.status;
+    for (const candidate of orderFilters.querySelectorAll("button[data-status]")) {
+      candidate.style.opacity = candidate === button ? "1" : ".65";
+    }
+    renderOrderHistory();
+  });
+}
+
+initialize().catch(error=>{
+  console.error("Library initialization failed:",error);
+  state.textContent = "Terjadi kesalahan saat memuat library. Coba muat ulang halaman.";
+  history.textContent = "Riwayat pesanan tidak dapat dimuat.";
+});
