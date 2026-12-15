@@ -800,7 +800,12 @@ function renderOrders() {
     rejectGroup.className = "btn danger";
     rejectGroup.textContent = "Tolak seluruh checkout";
     rejectGroup.addEventListener("click", () => reviewOrderGroup(groupId, "admin_reject_order_batch", rejectGroup));
-    groupCard.append(heading, meta, totalLine, duration, approveGroup, rejectGroup);
+    const deleteGroup = document.createElement("button");
+    deleteGroup.type = "button";
+    deleteGroup.className = "btn danger";
+    deleteGroup.textContent = "Hapus checkout";
+    deleteGroup.addEventListener("click", () => deleteOrderGroup(groupOrders));
+    groupCard.append(heading, meta, totalLine, duration, approveGroup, rejectGroup, deleteGroup);
     ordersList.append(groupCard);
   }
   for (const order of filtered) {
@@ -818,6 +823,15 @@ function renderOrders() {
     status.className = "order-status";
     status.textContent = "Status: " + order.status;
     card.append(title,email,detail,status);
+    if (order.status !== "approved") {
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn danger";
+      deleteButton.textContent = "Hapus pesanan";
+      deleteButton.style.marginTop = "8px";
+      deleteButton.addEventListener("click", () => deleteOrderRecord(order));
+      card.append(deleteButton);
+    }
     if (order.status === "pending") {
       const actions = document.createElement("div");
       actions.className = "order-actions";
@@ -859,6 +873,38 @@ async function loadOrders() {
   if (error) throw error;
   orders = data || [];
   renderOrders();
+}
+
+async function deleteOrderRecord(order) {
+  if (order.status === "approved") {
+    showMessage("Pesanan disetujui tidak dapat dihapus dari panel ini agar riwayat akses tetap aman.", "error");
+    return;
+  }
+  const productName = order.products?.title || "pesanan";
+  if (!window.confirm("Hapus pesanan " + productName + " milik " + order.buyer_email + "? Tindakan ini tidak dapat dibatalkan.")) return;
+  const { error } = await supabase.from("orders").delete().eq("id", order.id);
+  if (error) {
+    showMessage("Gagal menghapus pesanan: " + error.message, "error");
+    return;
+  }
+  showMessage("Pesanan berhasil dihapus.", "success");
+  await loadOrders();
+}
+
+async function deleteOrderGroup(groupOrders) {
+  if (!groupOrders.length || groupOrders.some(order => order.status === "approved")) {
+    showMessage("Checkout yang memiliki pesanan disetujui tidak dapat dihapus.", "error");
+    return;
+  }
+  const ids = groupOrders.map(order => order.id);
+  if (!window.confirm("Hapus seluruh " + ids.length + " pesanan dalam checkout ini? Tindakan ini tidak dapat dibatalkan.")) return;
+  const { error } = await supabase.from("orders").delete().in("id", ids);
+  if (error) {
+    showMessage("Gagal menghapus checkout: " + error.message, "error");
+    return;
+  }
+  showMessage("Seluruh pesanan dalam checkout berhasil dihapus.", "success");
+  await loadOrders();
 }
 
 async function reviewOrderGroup(groupId, rpcName, button, durationValue) {
