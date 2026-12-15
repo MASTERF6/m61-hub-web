@@ -55,7 +55,9 @@ using (
             p.access_type = 'free'
             or exists (
               select 1 from public.product_entitlements e
-              where e.product_id = p.id and e.user_id = (select auth.uid())
+              where e.product_id = p.id
+                and e.user_id = (select auth.uid())
+                and (e.expires_at is null or e.expires_at > now())
             )
           )
         )
