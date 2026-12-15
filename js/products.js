@@ -73,6 +73,7 @@ async function fetchUgcStock(itemUrl, force = false) {
         isOffSale: Boolean(data.isOffSale),
         checkedAt: data.checkedAt ? Date.parse(data.checkedAt) || Date.now() : Date.now()
       };
+      result.change = recordStockChange(assetId, result.remaining, result.total, result.checkedAt);
       ugcStockCache.set(assetId, result);
       return result;
     } catch (error) {
@@ -93,6 +94,28 @@ async function fetchUgcStock(itemUrl, force = false) {
 
 function formatStockNumber(value) {
   return new Intl.NumberFormat("id-ID").format(value);
+}
+
+function recordStockChange(assetId, remaining, total, checkedAt) {
+  const key = "m61hub_roblox_stock_" + assetId;
+  let previous = null;
+  try {
+    previous = JSON.parse(localStorage.getItem(key) || "null");
+  } catch {}
+  const change = previous && Number.isFinite(Number(previous.remaining))
+    ? remaining - Number(previous.remaining)
+    : null;
+  try {
+    localStorage.setItem(key, JSON.stringify({ remaining, total, checkedAt }));
+  } catch {}
+  return change;
+}
+
+function stockChangeLabel(change) {
+  if (change === null) return "Perbandingan dimulai dari pemeriksaan ini";
+  if (change > 0) return "↑ Stok bertambah " + formatStockNumber(change);
+  if (change < 0) return "↓ Stok berkurang " + formatStockNumber(Math.abs(change));
+  return "→ Stok tetap";
 }
 
 async function updateStockElement(itemUrl, valueElement, noteElement, container, compact = false) {
@@ -129,7 +152,7 @@ async function updateStockElement(itemUrl, valueElement, noteElement, container,
     container.classList.add("in-stock");
   }
   valueElement.textContent = formatStockNumber(result.remaining) + " / " + formatStockNumber(result.total);
-  noteElement.textContent = stockLabel + " · Diperbarui " +
+  noteElement.textContent = stockLabel + " · " + stockChangeLabel(result.change) + " · Diperbarui " +
     new Date(result.checkedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 }
 
