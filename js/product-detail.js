@@ -274,6 +274,8 @@ async function loadProductFeedback(product) {
   const reviewList = document.getElementById("reviewsList");
   const reviewFormArea = document.getElementById("reviewFormArea");
   const issueFormArea = document.getElementById("issueFormArea");
+  reviewFormArea.replaceChildren();
+  issueFormArea.replaceChildren();
 
   const { data: reviews, error: reviewError } = await supabase
     .from("product_reviews")
