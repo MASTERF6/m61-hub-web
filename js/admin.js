@@ -953,14 +953,44 @@ function renderOrders() {
   const term = orderSearch.value.trim().toLowerCase();
   const filtered = orders.filter((order) => (order.buyer_email || "").toLowerCase().includes(term));
   ordersList.replaceChildren();
-  if (!filtered.length) {
-    ordersMessage.textContent = term ? "Tidak ada pesanan untuk email tersebut." : "Belum ada pesanan.";
-    return;
-  }
-  ordersMessage.textContent = filtered.length + " pesanan ditampilkan.";
+
+  const pendingOrders = filtered.filter(order => order.status === "pending");
+  const approvedOrders = filtered.filter(order => order.status === "approved");
+  const rejectedOrders = filtered.filter(order => order.status === "rejected");
+
+  ordersMessage.textContent = term
+    ? filtered.length + " pesanan cocok dengan pencarian."
+    : pendingOrders.length + " menunggu tindakan · " + approvedOrders.length + " diberi akses · " + rejectedOrders.length + " ditolak.";
+
+  const pendingSection = document.createElement("section");
+  pendingSection.style.cssText = "display:grid;gap:10px";
+  const pendingHeading = document.createElement("div");
+  pendingHeading.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px";
+  const pendingTitle = document.createElement("strong");
+  pendingTitle.textContent = "Perlu tindakan · " + pendingOrders.length;
+  pendingHeading.append(pendingTitle);
+  pendingSection.append(pendingHeading);
+
+  const makeCompletedSection = (label, list, defaultOpen = false) => {
+    const details = document.createElement("details");
+    details.open = defaultOpen;
+    details.style.cssText = "border:1px solid #303b53;border-radius:10px;padding:10px 12px;background:#0b1120";
+    const summary = document.createElement("summary");
+    summary.style.cssText = "cursor:pointer;font-weight:700;user-select:none;padding:3px 0";
+    summary.textContent = label + " · " + list.length + " (klik untuk " + (defaultOpen ? "menutup" : "melihat") + ")";
+    details.append(summary);
+    const content = document.createElement("div");
+    content.style.cssText = "display:grid;gap:10px;margin-top:12px";
+    details.append(content);
+    return {details, content};
+  };
+
+  const approvedSection = makeCompletedSection("Sudah diberi akses", approvedOrders);
+  const rejectedSection = makeCompletedSection("Pesanan ditolak", rejectedOrders);
+
   const groups = new Map();
-  for (const order of filtered) {
-    if (order.cart_group_id && order.status === "pending") {
+  for (const order of pendingOrders) {
+    if (order.cart_group_id) {
       if (!groups.has(order.cart_group_id)) groups.set(order.cart_group_id, []);
       groups.get(order.cart_group_id).push(order);
     }
@@ -1002,9 +1032,10 @@ function renderOrders() {
     deleteGroup.textContent = "Hapus checkout";
     deleteGroup.addEventListener("click", () => deleteOrderGroup(groupOrders));
     groupCard.append(heading, meta, totalLine, duration, approveGroup, rejectGroup, deleteGroup);
-    ordersList.append(groupCard);
+    pendingSection.append(groupCard);
   }
-  for (const order of filtered) {
+
+  const appendOrderCard = (order, target) => {
     const card = document.createElement("article");
     card.className = "order-card";
     const title = document.createElement("strong");
@@ -1018,7 +1049,8 @@ function renderOrders() {
     const status = document.createElement("div");
     status.className = "order-status";
     status.textContent = "Status: " + order.status;
-    card.append(title,email,detail,status);
+    card.append(title, email, detail, status);
+
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "btn danger";
@@ -1026,12 +1058,10 @@ function renderOrders() {
     deleteButton.style.marginTop = "8px";
     deleteButton.addEventListener("click", () => deleteOrderRecord(order));
     card.append(deleteButton);
+
     if (order.status === "pending") {
       const actions = document.createElement("div");
       actions.className = "order-actions";
-      const approve = document.createElement("button");
-      approve.type = "button";
-      approve.className = "btn primary";
       const durationWrap = document.createElement("label");
       durationWrap.className = "order-meta";
       durationWrap.textContent = "Durasi akses (menit)";
@@ -1044,6 +1074,9 @@ function renderOrders() {
       duration.inputMode = "numeric";
       duration.setAttribute("aria-label", "Durasi akses dalam menit");
       duration.style.cssText = "display:block;width:150px;min-height:38px;margin-top:5px;padding:8px 10px;border:1px solid #303b53;border-radius:8px;background:#090e19;color:#f4f6ff";
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "btn primary";
       approve.textContent = "Berikan Akses";
       approve.addEventListener("click", () => reviewOrder(order.id, "admin_approve_order", approve, duration.value));
       const reject = document.createElement("button");
@@ -1054,8 +1087,27 @@ function renderOrders() {
       actions.append(durationWrap, duration, approve, reject);
       card.append(actions);
     }
-    ordersList.append(card);
+    target.append(card);
+  };
+
+  for (const order of pendingOrders) appendOrderCard(order, pendingSection);
+  for (const order of approvedOrders) appendOrderCard(order, approvedSection.content);
+  for (const order of rejectedOrders) appendOrderCard(order, rejectedSection.content);
+
+  if (!pendingOrders.length) {
+    const empty = document.createElement("div");
+    empty.className = "muted";
+    empty.textContent = "Tidak ada pesanan yang menunggu tindakan.";
+    pendingSection.append(empty);
   }
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "muted";
+    empty.textContent = term ? "Tidak ada pesanan untuk email tersebut." : "Belum ada pesanan.";
+    pendingSection.append(empty);
+  }
+
+  ordersList.append(pendingSection, approvedSection.details, rejectedSection.details);
 }
 
 async function loadOrders() {
